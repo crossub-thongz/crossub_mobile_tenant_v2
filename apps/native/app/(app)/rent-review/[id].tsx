@@ -7,6 +7,7 @@ import { tenantApi } from '@/src/api/tenant';
 import { money } from '@/src/demo/model';
 import { useDemo } from '@/src/demo/store';
 import { colors } from '@/src/theme';
+import { FlowTitle, PropertyChip } from '@/src/ui/flow-frame';
 import { BackButton, Button, Card, Field, Input, Notice, Screen } from '@/src/ui/ui';
 
 export default function RentReviewDetailScreen() {
@@ -32,11 +33,12 @@ export default function RentReviewDetailScreen() {
   return (
     <Screen>
       <BackButton fallback="/rent-review" />
-      <Text style={styles.kicker}>NOTICE OF RENT REVIEW</Text>
-      <Text style={styles.title}>{review.address}</Text>
+      <FlowTitle title="Lease Renewal" badge={demo.rentReviewStatus === 'pending' ? 'Action required' : undefined} tone="amber" />
+      <PropertyChip />
       <Card>
-        <Text style={styles.body}>Current rent {money(review.currentRent)} / week</Text>
+        <Text style={styles.body}>Renewal Offer</Text>
         <Text style={styles.amount}>{money(review.proposedRent)} / week</Text>
+        <Text style={styles.body}>Current: {money(review.currentRent)}/wk</Text>
         <Text style={styles.body}>Effective {review.effective || 'the date on the notice'}</Text>
       </Card>
       {review.leaseAgreementSigned ? <Notice>The lease agreement is signed.</Notice> : null}
@@ -81,7 +83,7 @@ export default function RentReviewDetailScreen() {
       ) : null}
       {demo.rentReviewStatus === 'pending' ? (
         <>
-          <Button label="Accept the increase" onPress={demo.acceptRentReview} />
+          <Button label="Accept offer" onPress={demo.acceptRentReview} />
           {review.negotiable ? (
             <Card>
               <Field label="Ask for a different weekly rent">

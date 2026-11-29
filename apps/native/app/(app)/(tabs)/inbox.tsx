@@ -2,6 +2,7 @@ import { useRouter } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { messageWhen, type InboxFilter } from '@/src/demo/model';
+import { messagePath } from '@/src/flows/messages';
 import { useDemo } from '@/src/demo/store';
 import { colors } from '@/src/theme';
 import { Card, Screen, Section, TabHeader, Tag } from '@/src/ui/ui';
@@ -23,7 +24,7 @@ export default function InboxScreen() {
       <Section
         title="Conversations"
         action={
-          <Pressable accessibilityRole="button" accessibilityLabel="New message" onPress={() => router.push('/flow/new-message')}>
+          <Pressable accessibilityRole="button" accessibilityLabel="New message" onPress={() => router.push(messagePath('New message'))}>
             <Text style={styles.link}>New</Text>
           </Pressable>
         }

@@ -32,6 +32,15 @@ export async function logoutRequest(): Promise<void> {
   await clearSession();
 }
 
+/** Signed-in password change. The current password is required. */
+export async function changePassword(currentPassword: string, newPassword: string): Promise<void> {
+  await apiJson(
+    '/api/auth/change-password',
+    { method: 'POST', body: JSON.stringify({ currentPassword, newPassword }) },
+    true,
+  );
+}
+
 /** Same public route the tenant web app posts to (`POST /api/auth/forgot-password`). */
 export async function requestPasswordReset(email: string): Promise<void> {
   await apiJson(

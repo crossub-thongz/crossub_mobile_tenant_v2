@@ -80,7 +80,7 @@ type DemoState = {
   keyReturnPhotos: string[];
   keyReturnFiles: Record<string, EvidenceFile>;
   keyReturnSubmitted: boolean;
-  notices: { id: string; title: string; body: string; href: string; read: boolean; type: string }[];
+  notices: { id: string; title: string; body: string; href: string; read: boolean; type: string; createdAt: string }[];
   attachments: Record<string, string>;
   photoCounts: Record<string, number>;
   selfVersion: number;
@@ -98,6 +98,7 @@ type DemoState = {
   onboarding: Record<OnboardingStepId, OnboardingStatus>;
   onboardingAmounts: Partial<Record<OnboardingStepId, number>>;
   keyCollection: LiveKeyCollection | null;
+  onboardingPropertyId: string | null;
   routineAction: LiveRoutineAction | null;
   onboardingProofs: Record<string, string>;
   tutorialDone: boolean;
@@ -226,6 +227,7 @@ const initialState: DemoState = {
   onboarding: emptyOnboarding(),
   onboardingAmounts: {},
   keyCollection: null,
+  onboardingPropertyId: null,
   routineAction: null,
   onboardingProofs: {},
   tutorialDone: false,
@@ -845,7 +847,16 @@ export function DemoProvider({ children }: { children: ReactNode }) {
             await tenantApi.submitKeyCollection({ time, location, photoUrls: [uploaded.url] });
             patch({
               onboarding: { ...state.onboarding, key_pickup: 'completed' },
-              keyCollection: { time, location, status: 'completed' },
+              keyCollection: {
+                time,
+                timeEnd: null,
+                location,
+                status: 'completed',
+                propertyId: state.propertyUuid,
+                propertyAddress: state.liveProperty?.title ?? '',
+                photos: uploaded.url ? [uploaded.url] : [],
+                report: '',
+              },
             });
             notify('Key collection sent');
           } catch (err) {

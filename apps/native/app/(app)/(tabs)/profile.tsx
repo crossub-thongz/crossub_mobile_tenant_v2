@@ -4,7 +4,6 @@ import { Pressable, StyleSheet, Text } from 'react-native';
 
 import { tenantApi } from '@/src/api/tenant';
 import { useAuth } from '@/src/auth/auth-context';
-import { useDemo } from '@/src/demo/store';
 import { colors } from '@/src/theme';
 import { Card, RowItem, Screen, Section, TabHeader } from '@/src/ui/ui';
 
@@ -16,15 +15,17 @@ function displayName(first: string | null | undefined, last: string | null | und
 export default function ProfileScreen() {
   const router = useRouter();
   const { email, user, logout } = useAuth();
-  const demo = useDemo();
   const [name, setName] = useState(displayName(user?.firstName, user?.lastName));
+  const [accountEmail, setAccountEmail] = useState(email || '');
 
   useEffect(() => {
     let cancelled = false;
     void tenantApi
       .profile()
       .then((profile) => {
-        if (!cancelled) setName(displayName(profile.firstName, profile.lastName));
+        if (cancelled) return;
+        setName(displayName(profile.firstName, profile.lastName));
+        if (profile.email?.trim()) setAccountEmail(profile.email.trim());
       })
       .catch(() => undefined);
     return () => {
@@ -34,32 +35,26 @@ export default function ProfileScreen() {
 
   return (
     <Screen tab>
-      <TabHeader kicker="" title="Profile" />
+      <TabHeader kicker="" title="My tenancy" />
       <Card onPress={() => router.push('/flow/personal')}>
         <Text style={styles.name}>{name}</Text>
-        <Text style={styles.muted}>{email || 'No email on this account'}</Text>
+        <Text style={styles.muted}>{accountEmail || 'No email on this account'}</Text>
       </Card>
 
       <Section title="My tenancy" />
       <Card>
         <RowItem icon="home-outline" title="My properties" subtitle="Current and previous tenancies" onPress={() => router.push('/flow/properties')} />
-        <RowItem icon="search-outline" title="Browse listings" subtitle="Open inspections you can visit without a tenancy" onPress={() => router.push('/listings')} />
-        <RowItem icon="document-outline" title="Applications" subtitle="Track what you have submitted" onPress={() => router.push('/applications')} />
-        <RowItem icon="checkbox-outline" title="Move-in onboarding" subtitle="Deposit, bond, lease, and keys" onPress={() => router.push('/onboarding')} />
-        <RowItem icon="document-text-outline" title="Tenancy details" onPress={() => router.push('/flow/tenancy')} />
-        <RowItem icon="reader-outline" title="Rent review" subtitle="Notice and your response" onPress={() => router.push('/rent-review')} />
-        <RowItem icon="alert-circle-outline" title="Termination notice" subtitle="Reply date and move-out" onPress={() => router.push('/termination')} />
-        <RowItem icon="folder-outline" title="Documents" subtitle="Newest first" onPress={() => router.push('/flow/documents')} />
-        <RowItem icon="people-outline" title="Household members" subtitle="Names and roles only" onPress={() => router.push('/flow/household')} />
+        <RowItem icon="document-text-outline" title="Tenancy details" subtitle="Lease dates and rent" onPress={() => router.push('/flow/tenancy')} />
+        <RowItem icon="folder-outline" title="Documents" subtitle="Lease, reports and notices" onPress={() => router.push('/flow/documents')} />
+        <RowItem icon="people-outline" title="Household members" subtitle="Names and roles" onPress={() => router.push('/flow/household')} />
       </Card>
 
-      <Section title="Account" />
+      <Section title="Account & preferences" />
       <Card>
-        <RowItem icon="person-outline" title="Personal information" subtitle="Email and phone need verification" onPress={() => router.push('/flow/personal')} />
-        <RowItem icon="notifications-outline" title="Notifications" subtitle="Notices from your tenancy" onPress={() => router.push('/flow/notifications')} />
-        <RowItem icon="options-outline" title="Notification settings" subtitle="Which notices this phone shows" onPress={() => router.push('/flow/notification-settings')} />
-        <RowItem icon="lock-closed-outline" title="Privacy and security" subtitle="Password, MFA, device unlock" onPress={() => router.push('/flow/security')} />
-        <RowItem icon="help-circle-outline" title="Help" subtitle="FAQ, tutorial, and the access agreement" onPress={() => router.push('/help')} />
+        <RowItem icon="person-outline" title="Personal information" subtitle="Manage verified contact details" onPress={() => router.push('/flow/personal')} />
+        <RowItem icon="notifications-outline" title="Notifications" subtitle="Choose your update preferences" onPress={() => router.push('/flow/notification-settings')} />
+        <RowItem icon="shield-outline" title="Privacy & security" subtitle="Password and biometric login" onPress={() => router.push('/flow/security')} />
+        <RowItem icon="information-circle-outline" title="Help & support" subtitle="Get in touch" onPress={() => router.push('/help')} />
       </Card>
 
       <Pressable accessibilityRole="button" onPress={() => logout()} style={styles.signOut}>

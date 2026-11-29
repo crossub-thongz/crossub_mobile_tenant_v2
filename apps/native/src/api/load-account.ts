@@ -11,6 +11,7 @@ import { toDisplayMessageText } from '@/src/api/message-text';
 import {
   tenantApi,
   type ContactDto,
+  type KeyCollectionDto,
   type MaintenanceDto,
   type NotificationDto,
   type OnboardingDto,
@@ -27,6 +28,10 @@ export type LiveMaintenance = {
   title: string;
   urgent: boolean;
   tracking: string;
+  type: string;
+  createdAt: string;
+  scheduledDate: string | null;
+  completedDate: string | null;
   photos: string[];
   video: string;
   status: string;
@@ -49,7 +54,7 @@ export type LiveMaintenance = {
 };
 
 export type LiveLedgerRow = { id: string; propertyId: string | null; when: string; amount: number | null; detail: string; type: string; direction: string };
-export type LiveDocument = { id: string; name: string; uploaded: string; url: string; category: string };
+export type LiveDocument = { id: string; name: string; uploaded: string; uploadedAt: string; url: string; category: string; propertyAddress: string };
 export type LiveInspection = {
   id: string;
   propertyId: string | null;
@@ -127,7 +132,16 @@ export type LiveVacating = {
   bondAckSent: boolean;
 };
 
-export type LiveKeyCollection = { time: string | null; location: string | null; status: string };
+export type LiveKeyCollection = {
+  propertyId: string | null;
+  propertyAddress: string;
+  time: string | null;
+  timeEnd: string | null;
+  location: string | null;
+  status: string;
+  photos: string[];
+  report: string;
+};
 
 export type LiveRoutineAction = {
   id: string;
@@ -152,7 +166,7 @@ export type LoadedAccount = {
   paymentReference: string;
   maintenance: LiveMaintenance[];
   threads: Thread[];
-  notices: { id: string; title: string; body: string; href: string; read: boolean; type: string }[];
+  notices: { id: string; title: string; body: string; href: string; read: boolean; type: string; createdAt: string }[];
   applications: ApplicationRecord[];
   documents: LiveDocument[];
   tenancies: LiveTenancy[];
@@ -171,6 +185,7 @@ export type LoadedAccount = {
   onboarding: Record<OnboardingStepId, OnboardingStatus>;
   onboardingAmounts: Partial<Record<OnboardingStepId, number>>;
   keyCollection: LiveKeyCollection | null;
+  onboardingPropertyId: string | null;
   routineAction: LiveRoutineAction | null;
   guideSeen: boolean;
   inspectionConfirmed: boolean;
@@ -181,6 +196,18 @@ export type LoadedAccount = {
   onboardingStepIds: OnboardingStepId[];
   tenantName: string;
 };
+
+function keyCollectionForProperty(
+  collection: LiveKeyCollection | null,
+  propertyId: string | null,
+  address: string,
+): LiveKeyCollection | null {
+  if (!collection) return null;
+  if (sameProperty({ propertyId: collection.propertyId, address: collection.propertyAddress }, propertyId, address)) return collection;
+  const left = streetLine(collection.propertyAddress);
+  const right = streetLine(address);
+  return left && right && left === right ? collection : null;
+}
 
 function streetLine(value: string | null | undefined): string {
   return (value ?? '').split(',')[0].trim().toLowerCase();
@@ -305,6 +332,10 @@ function mapMaintenance(item: MaintenanceDto): LiveMaintenance {
     title: item.description || 'Repair request',
     urgent: item.urgent,
     tracking: item.orderNumber || item.id.slice(0, 8),
+    type: item.type || '',
+    createdAt: item.createdAt || '',
+    scheduledDate: item.scheduledDate ?? null,
+    completedDate: item.completedDate ?? null,
     photos: item.photos ?? [],
     video: '',
     status: item.status,
@@ -405,12 +436,19 @@ const ROUTINE_FLOW = { SELF: 'self', IN_PERSON: 'in_person' } as const;
 const ROUTINE_DONE = new Set(['completed', 'cancelled']);
 const TENANCY_ACTIVE = 'ACTIVE';
 
+function inspectionTitle(value: string): string {
+  return value
+    .replaceAll('_', ' ')
+    .toLowerCase()
+    .replace(/(^|\s)\S/g, (letter) => letter.toUpperCase());
+}
+
 function mapRoutineInspection(item: RoutineInspectionDto): LiveInspection {
   return {
     id: item.id,
     propertyId: item.propertyId,
     type: INSPECTION_KIND.ROUTINE,
-    title: item.flow === ROUTINE_FLOW.SELF ? 'Self inspection' : 'Routine inspection',
+    title: item.flow === ROUTINE_FLOW.SELF ? 'Self Inspection' : 'Routine Inspection',
     when: dateLabel(item.scheduledAt),
     scheduledAt: item.scheduledAt,
     status: item.status,
@@ -419,6 +457,21 @@ function mapRoutineInspection(item: RoutineInspectionDto): LiveInspection {
     actionRequired: item.tenantActionRequired,
     tenantAttendance: item.tenantAttendance === 'yes' || item.tenantAttendance === 'no' ? item.tenantAttendance : null,
   };
+}
+
+function keyReportLine(report: KeyCollectionDto['tenantReport']): string {
+  if (!report) return '';
+  const parts = [
+    report.keysCount != null ? `${report.keysCount} keys` : '',
+    report.entryDoorCount != null ? `${report.entryDoorCount} entry doors` : '',
+    report.fobsCount != null ? `${report.fobsCount} fobs` : '',
+    report.remoteControlCount != null ? `${report.remoteControlCount} remotes` : '',
+    report.mailboxCount != null ? `${report.mailboxCount} mailbox` : '',
+    report.windowSlidingCount != null ? `${report.windowSlidingCount} windows` : '',
+    report.othersCount != null ? `${report.othersCount} other` : '',
+    report.tagNumber ? `Tag ${report.tagNumber}` : '',
+  ].filter(Boolean);
+  return parts.join(' · ');
 }
 
 function mapReview(review: RentReviewDto, fallbackAddress: string): LiveReview {
@@ -453,7 +506,10 @@ function mapVacating(vacatingCase: VacatingDto, bond: number): LiveVacating {
     vacateDate: dateLabel(vacatingCase.vacatingDate),
     keysReturned: vacatingCase.keysReturned,
     keysReturnAddress: vacatingCase.keysReturnAddress,
-    photoUrls: vacatingCase.keyReturnPhotoUrls ?? [],
+    photoUrls: [
+      ...(vacatingCase.keyReturnPhotoUrls ?? []),
+      ...(vacatingCase.staffKeyReturnPhotoUrls ?? []),
+    ].filter((url, index, all) => url.trim() !== '' && all.indexOf(url) === index),
     submitted: Boolean(vacatingCase.tenantKeyReturnSubmittedAt),
     cleaning: vacatingCase.cleaningArrangement,
     bond: settlement?.bondHeld ?? bond,
@@ -500,6 +556,7 @@ export function scopeAccount(input: {
   ledger: LiveLedgerRow[];
   rentReviews: LiveReview[];
   vacatingCases: LiveVacating[];
+  keyCollection: LiveKeyCollection | null;
   rememberedVacateDate?: string;
   rememberedVacatePropertyId?: string | null;
 }) {
@@ -555,6 +612,7 @@ export function scopeAccount(input: {
       '',
     keyReturnSubmitted: Boolean(vacating?.submitted),
     keyReturnPhotos: vacating?.photoUrls ?? [],
+    keyCollection: keyCollectionForProperty(input.keyCollection, propertyId, propertyAddress),
     routineAction: openRoutine
       ? {
           id: openRoutine.id,
@@ -661,6 +719,7 @@ export async function loadAccount(): Promise<LoadedAccount> {
       href: noticeHref(item.href, item.type),
       read: item.read,
       type: item.type,
+      createdAt: item.createdAt,
     })),
     applications: applications.value.map((item) => ({
       id: item.id,
@@ -683,8 +742,10 @@ export async function loadAccount(): Promise<LoadedAccount> {
       id: item.id,
       name: item.name,
       uploaded: dateLabel(item.uploadedAt),
+      uploadedAt: item.uploadedAt || '',
       url: item.url,
       category: item.category,
+      propertyAddress: item.propertyAddress || '',
     })),
     tenancies: tenancies.value.map(mapTenancy),
     ledger: ledger.value.map((item) => ({
@@ -702,7 +763,7 @@ export async function loadAccount(): Promise<LoadedAccount> {
         id: item.id,
         propertyId: item.propertyId,
         type: item.type,
-        title: item.type.replaceAll('_', ' ').toLowerCase().replace(/^\w/, (letter) => letter.toUpperCase()),
+        title: inspectionTitle(item.type),
         when: dateLabel(item.scheduledDate),
         scheduledAt: item.scheduledDate,
         status: item.status,
@@ -724,8 +785,18 @@ export async function loadAccount(): Promise<LoadedAccount> {
     keyReturnPhotos: vacatingCase?.keyReturnPhotoUrls ?? [],
     onboarding: steps,
     onboardingAmounts,
+    onboardingPropertyId: onboarding.value?.propertyId ?? null,
     keyCollection: key
-      ? { time: key.time, location: key.location, status: key.status }
+      ? {
+          propertyId: onboarding.value?.propertyId ?? null,
+          propertyAddress: onboarding.value?.propertyAddress ?? '',
+          time: key.time,
+          timeEnd: key.timeEnd,
+          location: key.location,
+          status: key.status,
+          photos: key.photos ?? [],
+          report: keyReportLine(key.tenantReport),
+        }
       : null,
     routineAction: routineNeedingAction
       ? {

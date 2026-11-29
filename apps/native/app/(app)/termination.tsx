@@ -5,7 +5,7 @@ import { StyleSheet, Text } from 'react-native';
 import { formatDisplayDate } from '@/src/api/dates';
 import { tenantApi } from '@/src/api/tenant';
 import { useDemo } from '@/src/demo/store';
-import { taskMessagePath } from '@/src/flows/messages';
+import { messagePath, taskMessagePath } from '@/src/flows/messages';
 import { colors } from '@/src/theme';
 import { DatePickerField } from '@/src/ui/date-picker-field';
 import { BackButton, Button, Card, Field, Input, Screen } from '@/src/ui/ui';
@@ -81,7 +81,7 @@ export default function TerminationScreen() {
         tone="outline"
         onPress={() => {
           if (!demo.vacating) {
-            router.push('/flow/new-message');
+            router.push(messagePath('Termination notice', 'Leasing'));
             return;
           }
           const place = demo.vacating.address || demo.property.title;

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, Text } from 'react-native';
 
 import { useRouter } from 'expo-router';
+import { messagePath } from '@/src/flows/messages';
 import { colors } from '@/src/theme';
 import { BackButton, Card, Screen } from '@/src/ui/ui';
 
@@ -53,7 +54,7 @@ export default function FaqScreen() {
       <Pressable accessibilityRole="button" onPress={() => router.push('/help/tutorial')}>
         <Text style={styles.link}>Open the app tutorial</Text>
       </Pressable>
-      <Pressable accessibilityRole="button" onPress={() => router.push('/flow/new-message')}>
+      <Pressable accessibilityRole="button" onPress={() => router.push(messagePath(open || 'FAQ'))}>
         <Text style={styles.link}>Send a message</Text>
       </Pressable>
     </Screen>

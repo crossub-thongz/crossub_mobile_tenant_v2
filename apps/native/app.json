@@ -21,7 +21,8 @@
         "CFBundleName": "CROSSUB",
         "ITSAppUsesNonExemptEncryption": false,
         "NSMicrophoneUsageDescription": "CROSSUB uses the microphone for Ask Cros voice calls.",
-        "NSFaceIDUsageDescription": "CROSSUB uses Face ID to unlock the app on this phone."
+        "NSFaceIDUsageDescription": "CROSSUB uses Face ID to unlock the app on this phone.",
+        "LSApplicationQueriesSchemes": ["App-Prefs", "prefs"]
       }
     },
     "android": {

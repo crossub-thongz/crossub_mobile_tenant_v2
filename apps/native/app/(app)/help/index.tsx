@@ -7,10 +7,10 @@ import { BackButton, Card, Screen } from '@/src/ui/ui';
 
 const LINKS = [
   { title: 'FAQ', subtitle: 'Sign-in, applications, rent, and repairs', href: '/help/faq' },
-  { title: 'App tutorial', subtitle: 'A short walk through Home, Property, and repairs', href: '/help/tutorial' },
+  { title: 'App tutorial', subtitle: 'Home, Activity, Inbox, Payments, and My tenancy', href: '/help/tutorial' },
   { title: 'Move-in guide', subtitle: 'What happens after an application is approved', href: '/help/guide' },
   { title: 'System access agreement', subtitle: 'Read and accept before you rely on the portal', href: '/help/agreement' },
-  { title: 'Message your property manager', subtitle: 'Anything the guides do not cover', href: '/flow/new-message' },
+  { title: 'Message your property manager', subtitle: 'Anything the guides do not cover', href: '/flow/new-message?subject=Message%20your%20property%20manager' },
 ] as const;
 
 export default function HelpScreen() {

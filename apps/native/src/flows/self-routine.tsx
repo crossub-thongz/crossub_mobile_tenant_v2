@@ -8,7 +8,9 @@ import { routeRecordId } from '@/src/api/load-account';
 import { captureEvidenceBatch, pickEvidenceMany } from '@/src/api/pick-evidence';
 import { tenantApi, type EvidenceFile, type RoutineInspectionDetail, type RoutineSelfArea } from '@/src/api/tenant';
 import { useDemo } from '@/src/demo/store';
+import { messagePath } from '@/src/flows/messages';
 import { colors } from '@/src/theme';
+import { FlowTitle, PropertyChip } from '@/src/ui/flow-frame';
 import { BackButton, Button, Card, Screen } from '@/src/ui/ui';
 
 const ONE_BED_AREAS = ['Lounge Room', 'Dining Room', 'Kitchen', 'Laundry', 'Bathroom', 'Bedroom 1'];
@@ -236,10 +238,27 @@ export function SelfInspectionScreen() {
   return (
     <Screen>
       <BackButton />
-      <Text style={styles.h2}>Self-inspection</Text>
+      <FlowTitle title="Self Inspection" />
+      <PropertyChip />
       {loading ? <ActivityIndicator color={colors.green} /> : null}
       {error ? <Text style={styles.error}>{error}</Text> : null}
-      {empty ? <Text style={styles.muted}>No self-inspection is waiting.</Text> : null}
+      {empty ? (
+        <>
+          <Card>
+            <View style={styles.empty}>
+              <Image source={require('../../assets/slice/no-inspection.png')} style={styles.emptyIcon} />
+              <Text style={styles.title}>No active self-inspection</Text>
+              <Text style={styles.muted}>No self-inspection is waiting on this tenancy. Your property manager opens one when it is your turn to photograph the rooms.</Text>
+            </View>
+          </Card>
+          <Card>
+            <Step icon={require('../../assets/slice/invite.png')} title="Receive an invite" body="We’ll alert you once an inspection is opened by your property manager." />
+            <Step icon={require('../../assets/slice/photograph.png')} title="Photograph each room" body="Follow the guided room-by-room list." />
+            <Step icon={require('../../assets/slice/review.png')} title="Review & submit" body="Add notes and send directly in app." />
+          </Card>
+          <Button label="Contact Property Manager" onPress={() => router.push(messagePath('Self Inspection', 'Inspection'))} />
+        </>
+      ) : null}
       {area ? (
         <>
           <Text style={styles.muted}>
@@ -319,8 +338,26 @@ export function SelfInspectionScreen() {
   );
 }
 
+function Step({ icon, title, body }: { icon: number; title: string; body: string }) {
+  return (
+    <View style={styles.step}>
+      <Image source={icon} style={styles.stepIcon} />
+      <View style={styles.stepCopy}>
+        <Text style={styles.title}>{title}</Text>
+        <Text style={styles.muted}>{body}</Text>
+      </View>
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
   h2: { color: colors.ink, fontSize: 22, fontWeight: '700' },
+  title: { color: colors.ink, fontSize: 16, fontWeight: '700' },
+  empty: { alignItems: 'center', gap: 8, paddingVertical: 8 },
+  emptyIcon: { width: 42, height: 42 },
+  step: { flexDirection: 'row', gap: 12, paddingVertical: 10, borderTopWidth: 1, borderTopColor: colors.line },
+  stepIcon: { width: 22, height: 22, marginTop: 2 },
+  stepCopy: { flex: 1, gap: 2 },
   kicker: { color: colors.green, fontSize: 11, fontWeight: '700', letterSpacing: 1.1 },
   body: { color: colors.ink, fontSize: 14, lineHeight: 20 },
   muted: { color: colors.muted, fontSize: 13, lineHeight: 18 },

@@ -1,17 +1,18 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useRef, useState } from 'react';
-import { Image, Linking, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Image, Linking, Modal, Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 
-import { formatDisplayDate, routineSelfOpen } from '@/src/api/dates';
-import { inspectionPath, routeRecordId } from '@/src/api/load-account';
+import { formatDisplayDate, formatDisplayDateTime, routineSelfOpen } from '@/src/api/dates';
+import { inspectionPath, routeRecordId, type LiveMaintenance } from '@/src/api/load-account';
 import { captureEvidenceBatch, pickEvidenceMany } from '@/src/api/pick-evidence';
 import { tenantApi, type EvidenceFile } from '@/src/api/tenant';
 import { useDemo } from '@/src/demo/store';
-import { taskMessagePath } from '@/src/flows/messages';
+import { messagePath, taskMessagePath } from '@/src/flows/messages';
 import { colors } from '@/src/theme';
 import { DatePickerField } from '@/src/ui/date-picker-field';
-import { BackButton, Button, Card, Choice, Field, Input, Notice, RowItem, Screen, Tag, TaskHeader, Timeline } from '@/src/ui/ui';
+import { DangerNote, FlowTitle, PropertyChip, SoftNote } from '@/src/ui/flow-frame';
+import { BackButton, Button, Card, Choice, Field, Input, Notice, Screen, Tag, TaskHeader, Timeline, taskTone } from '@/src/ui/ui';
 
 export { SelfInspectionScreen } from '@/src/flows/self-routine';
 export { EntryScreen } from '@/src/flows/ingoing-report';
@@ -52,7 +53,7 @@ export function InspectionScreen() {
       <BackButton />
       {inspectionId && !openedInspection ? <Notice>This inspection is not on the selected property.</Notice> : null}
       <TaskHeader
-        title={scheduled?.title || (selfVisit ? 'Self inspection' : 'Routine inspection')}
+        title={scheduled?.title || (selfVisit ? 'Self Inspection' : 'Routine Inspection')}
         status={scheduled ? statusLabel(scheduled.status) : selfVisit ? 'Ready to start' : 'None scheduled'}
       />
       <Card>
@@ -94,10 +95,10 @@ export function InspectionScreen() {
         tone="outline"
         onPress={() => {
           if (!scheduled?.id) {
-            router.push('/flow/new-message');
+            router.push(messagePath('Routine Inspection', 'Inspection'));
             return;
           }
-          const subject = scheduled.title || 'Routine inspection';
+          const subject = scheduled.title || 'Routine Inspection';
           router.push(
             taskMessagePath({
               subject,
@@ -189,36 +190,67 @@ export function RescheduleScreen() {
   );
 }
 
+const INSPECTION_FILTERS = ['All', 'Self Inspection', 'Routine Inspection', 'Ingoing', 'Open', 'Outgoing'] as const;
+
+function inspectionKind(item: { type: string; flow: string | null; title: string }): (typeof INSPECTION_FILTERS)[number] {
+  if (item.flow === 'self' || item.title === 'Self Inspection') return 'Self Inspection';
+  if (item.type === 'ROUTINE') return 'Routine Inspection';
+  if (item.type === 'INGOING') return 'Ingoing';
+  if (item.type === 'OPEN') return 'Open';
+  if (item.type === 'OUTGOING') return 'Outgoing';
+  return 'All';
+}
+
 export function InspectionsScreen() {
   const router = useRouter();
   const demo = useDemo();
+  const [filter, setFilter] = useState<(typeof INSPECTION_FILTERS)[number]>('All');
   const selfId = routineSelfOpen(demo.routineAction?.status, demo.routineAction?.flow) ? demo.routineAction?.id ?? null : null;
   const rows = demo.inspections.map((item) => ({
     key: item.id,
     title: item.title,
-    subtitle: [item.address, item.when || item.status].filter(Boolean).join(' · '),
+    kind: inspectionKind(item),
+    subtitle: [item.address, item.when].filter(Boolean).join(' · '),
+    status: inspectionTask(item),
     href: inspectionPath(item.type, item.id, selfId),
   }));
   if (selfId && !demo.inspections.some((item) => item.id === selfId)) {
     rows.unshift({
       key: selfId,
-      title: 'Routine self-inspection',
+      title: 'Self Inspection',
+      kind: 'Self Inspection',
       subtitle: 'Photograph the rooms and submit',
+      status: 'In Progress' as const,
       href: '/flow/self-inspection',
     });
   }
+  const filters = INSPECTION_FILTERS.filter((item) => item === 'All' || rows.some((row) => row.kind === item));
+  const selected = filters.includes(filter) ? filter : 'All';
+  const visible = rows.filter((item) => selected === 'All' || item.kind === selected);
   return (
     <Screen>
       <BackButton />
       <Text style={styles.h2}>Inspections</Text>
-      {rows.length === 0 ? <Notice>No inspection is on this tenancy yet.</Notice> : null}
+      <PropertyChip />
       {rows.length > 0 ? (
-        <Card>
-          {rows.map((item) => (
-            <RowItem key={item.key} icon="clipboard-outline" title={item.title} subtitle={item.subtitle} onPress={() => router.push(item.href)} />
+        <View style={styles.pills}>
+          {filters.map((item) => (
+            <Pressable key={item} accessibilityRole="button" onPress={() => setFilter(item)} style={[styles.pill, selected === item && styles.pillOn]}>
+              <Text style={[styles.pillText, selected === item && styles.pillTextOn]}>{item}</Text>
+            </Pressable>
           ))}
-        </Card>
+        </View>
       ) : null}
+      {visible.length === 0 ? <Notice>{rows.length === 0 ? 'No inspection is on this tenancy yet.' : `No ${selected.toLowerCase()} is on this tenancy.`}</Notice> : null}
+      {visible.map((item) => (
+        <Card key={item.key} onPress={() => router.push(item.href)}>
+          <View style={styles.between}>
+            <Text numberOfLines={2} style={styles.rowTitle}>{item.title}</Text>
+            <Tag label={item.status} tone={taskTone(item.status)} />
+          </View>
+          {item.subtitle ? <Text style={styles.muted}>{item.subtitle}</Text> : null}
+        </Card>
+      ))}
     </Screen>
   );
 }
@@ -227,19 +259,44 @@ export function OpenInspectionScreen() {
   const router = useRouter();
   const { inspections } = useDemo();
   const opens = inspections.filter((item) => item.type === INSPECTION_TYPE.OPEN);
+  const demo = useDemo();
   return (
     <Screen>
       <BackButton />
-      <Text style={styles.h2}>Open inspection</Text>
+      <FlowTitle title="Open Inspection" badge={opens.length ? 'Scheduled' : undefined} tone="green" />
+      <PropertyChip />
       {opens.length === 0 ? <Notice>No open inspection is scheduled on this tenancy.</Notice> : null}
       {opens.map((item) => (
         <Card key={item.id}>
-          <Text style={styles.title}>{item.when || 'Date not set'}</Text>
-          <Text style={styles.body}>{item.address || item.title}</Text>
+          <View style={styles.rowLine}>
+            <Image source={require('../../assets/slice/date.png')} style={styles.dropIcon} />
+            <View>
+              <Text style={styles.title}>{item.when || 'Date not set'}</Text>
+            </View>
+          </View>
+          <View style={styles.rowLine}>
+            <Image source={require('../../assets/slice/property.png')} style={styles.dropIcon} />
+            <Text style={styles.body}>Conducted by {demo.scenario.team}</Text>
+          </View>
           <Text style={styles.muted}>{item.status}</Text>
-          <Button label="Request change" tone="secondary" onPress={() => router.push(`/flow/reschedule?inspection=${item.id}`)} />
+          <View style={styles.row}>
+            <View style={styles.grow}>
+              <Button
+                label="Confirm"
+                onPress={() => {
+                  demo.confirmInspection();
+                }}
+              />
+            </View>
+            <View style={styles.grow}>
+              <Button label="Reschedule" tone="outline" onPress={() => router.push(`/flow/reschedule?inspection=${item.id}`)} />
+            </View>
+          </View>
         </Card>
       ))}
+      <SoftNote icon={require('../../assets/slice/info.png')}>
+        A change request does not move the published time. The manager updates the notice.
+      </SoftNote>
     </Screen>
   );
 }
@@ -247,6 +304,7 @@ export function OpenInspectionScreen() {
 export function ReportScreen() {
   const router = useRouter();
   const demo = useDemo();
+  const [area, setArea] = useState<string | null>(null);
   const [issue, setIssue] = useState('');
   const [urgent, setUrgent] = useState(false);
   const [photos, setPhotos] = useState<EvidenceFile[]>([]);
@@ -285,12 +343,11 @@ export function ReportScreen() {
   return (
     <Screen>
       <BackButton />
-      <Text style={styles.h2}>Log a repair</Text>
-      <Text style={styles.muted}>Describe the problem and attach at least one photo or video, up to 10. A tracking number is issued when the report is accepted.</Text>
+      <FlowTitle title="Log a repair" />
+      <PropertyChip address={selectedProperty?.address} />
       <Card>
         {properties.length === 0 ? <Notice>No current property is on this account.</Notice> : null}
-        {selectedProperty ? <Text style={styles.body}>This report is for {selectedProperty.address}.</Text> : null}
-        {properties.length > 1 ? (
+        {properties.length > 1 && !selectedPropertyId ? (
           <Field label="Which property?">
             <View style={styles.stack}>
               {properties.map((tenancy) => {
@@ -314,24 +371,32 @@ export function ReportScreen() {
             </View>
           </Field>
         ) : null}
-        <Field label="What needs repairing?">
-          <Input multiline value={issue} onChangeText={setIssue} placeholder="Kitchen tap is leaking under the sink" />
-        </Field>
-        <View style={styles.stack}>
-          <Button
-            label={picking ? 'Opening…' : 'Take photo or video'}
-            tone="secondary"
-            onPress={() => addPhotos(() => captureEvidenceBatch(REPAIR_PHOTO_LIMIT - photos.length), 'Could not open the camera')}
-          />
-          <Button
-            label="Choose from library"
-            tone="secondary"
-            onPress={() => addPhotos(() => pickEvidenceMany(REPAIR_PHOTO_LIMIT - photos.length), 'Could not open the photo library')}
-          />
+        <Text style={styles.ask}>What needs repairing?</Text>
+        <View style={styles.chips}>
+          {['Kitchen', 'Bathroom', 'Electrical', 'Plumbing'].map((name) => {
+            const selected = area === name;
+            return (
+              <Pressable key={name} accessibilityRole="button" onPress={() => setArea(selected ? null : name)} style={[styles.chip, selected && styles.chipOn]}>
+                <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={[styles.chipText, selected && styles.chipTextOn]}>{name}</Text>
+              </Pressable>
+            );
+          })}
         </View>
-        <Text style={styles.muted}>
-          {photos.length} of {REPAIR_PHOTO_LIMIT}. Photos and videos both count. The camera opens again after each photo. A video ends the camera run.
-        </Text>
+        <Input multiline value={issue} onChangeText={setIssue} placeholder="Kitchen tap is leaking under the sink" style={styles.issue} />
+        <View style={styles.photoDrop}>
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => addPhotos(() => pickEvidenceMany(REPAIR_PHOTO_LIMIT - photos.length), 'Could not open the photo library')}
+            style={styles.photoTap}
+          >
+            <Ionicons name="camera" size={22} color={colors.greenDark} />
+            <Text style={styles.dropTitle}>{picking ? 'Opening…' : 'Add photo or video'}</Text>
+            <Text style={styles.muted}>Required. Up to {REPAIR_PHOTO_LIMIT} files (JPG, PNG, MP4).</Text>
+          </Pressable>
+          <Pressable accessibilityRole="button" onPress={() => addPhotos(() => captureEvidenceBatch(REPAIR_PHOTO_LIMIT - photos.length), 'Could not open the camera')}>
+            <Text style={styles.cameraLink}>Use camera</Text>
+          </Pressable>
+        </View>
         {photos.length > 0 ? (
           <View style={styles.thumbs}>
             {photos.map((file, index) => {
@@ -376,26 +441,25 @@ export function ReportScreen() {
           }
         />
         <Pressable
-          accessibilityRole="checkbox"
+          accessibilityRole="switch"
           accessibilityState={{ checked: urgent }}
           onPress={() => setUrgent((value) => !value)}
-          style={[styles.urgent, urgent && styles.urgentOn]}
+          style={styles.urgent}
         >
-          <View style={[styles.urgentBox, urgent && styles.urgentBoxOn]}>
-            {urgent ? <Ionicons name="checkmark" size={16} color="#fff" /> : null}
-          </View>
+          <Ionicons name="flash" size={20} color={colors.amber} />
           <View style={styles.grow}>
             <Text style={styles.urgentTitle}>Mark as urgent</Text>
-            <Text style={[styles.urgentHint, urgent && styles.urgentHintOn]}>
-              {urgent ? 'This repair is flagged as urgent.' : 'Turn on if the problem needs attention now.'}
-            </Text>
+            <Text style={styles.urgentHint}>Burst pipe, no hot water, or power loss</Text>
           </View>
+          <Switch value={urgent} onValueChange={setUrgent} trackColor={{ true: colors.green, false: '#d9e3de' }} />
         </Pressable>
         {error ? <Text style={styles.error}>{error}</Text> : null}
+        <View style={styles.submitWrap}>
         <Button
-          label={busy ? 'Submitting' : 'Submit maintenance report'}
+          label={busy ? 'Submitting' : 'Submit'}
           onPress={() => {
             if (busy) return;
+            const description = [area, issue.trim()].filter(Boolean).join(': ');
             if (!issue.trim()) {
               setError('Describe the issue first.');
               return;
@@ -410,13 +474,14 @@ export function ReportScreen() {
             }
             setError(null);
             setBusy(true);
-            return demo.addMaintenance(issue, urgent, photos, '', selectedPropertyId, requestKey.current).then((createdId) => {
+            return demo.addMaintenance(description, urgent, photos, '', selectedPropertyId, requestKey.current).then((createdId) => {
               if (createdId) router.replace(`/flow/maintenance?job=${createdId}`);
             }).finally(() => setBusy(false));
           }}
         />
+        </View>
       </Card>
-      <Notice>If there is immediate danger, contact emergency services.</Notice>
+      <DangerNote>Immediate danger? Call emergency services right away. Do not wait for an app response.</DangerNote>
     </Screen>
   );
 }
@@ -594,6 +659,81 @@ function RepairPhotos({ photos }: { photos: string[] }) {
   );
 }
 
+function repairHeading(job: LiveMaintenance): string {
+  if (job.category && job.category !== 'Repair' && job.category !== job.title) return job.category;
+  return job.title;
+}
+
+function repairTone(status: string): 'amber' | 'green' | 'red' {
+  const value = status.toUpperCase();
+  if (value === 'COMPLETED') return 'green';
+  if (value === 'CANCELLED') return 'red';
+  return 'amber';
+}
+
+function repairTimeline(job: LiveMaintenance): { key: string; title: string; body?: string; when: string; done: boolean }[] {
+  const events: { key: string; title: string; body?: string; when: string; done: boolean }[] = [];
+  const status = job.status.toUpperCase();
+  const finished = status === 'COMPLETED' || status === 'CANCELLED' || status === 'INVOICED';
+  if (job.createdAt) {
+    events.push({
+      key: 'created',
+      title: 'Task created',
+      body: job.type === 'TENANT_REQUEST' ? 'Submitted via tenant portal.' : undefined,
+      when: formatDisplayDateTime(job.createdAt),
+      done: true,
+    });
+  }
+  if (job.scheduledDate) {
+    events.push({
+      key: 'scheduled',
+      title: 'Scheduled',
+      when: formatDisplayDateTime(job.scheduledDate),
+      done: finished,
+    });
+  }
+  if (job.completedDate || status === 'COMPLETED') {
+    events.push({
+      key: 'completed',
+      title: 'Completed',
+      when: job.completedDate ? formatDisplayDateTime(job.completedDate) : '',
+      done: true,
+    });
+  } else if (status === 'CANCELLED') {
+    events.push({ key: 'cancelled', title: 'Cancelled', when: '', done: true });
+  } else if (status && status !== 'OPEN' && !(status === 'SCHEDULED' && job.scheduledDate)) {
+    events.push({
+      key: 'status',
+      title: statusLabel(job.status),
+      body: job.scheduleApprovalPending
+        ? 'A visit time is waiting for your response.'
+        : job.completionApprovalPending
+          ? 'The work is ready for you to confirm.'
+          : undefined,
+      when: '',
+      done: false,
+    });
+  }
+  if (events.length === 0) {
+    events.push({ key: 'status', title: statusLabel(job.status), when: '', done: finished });
+  }
+  return events;
+}
+
+function repairTask(item: LiveMaintenance): 'Action Required' | 'In Progress' | 'Completed' {
+  if (item.scheduleApprovalPending || item.completionApprovalPending || item.responsibilityAckRequired) return 'Action Required';
+  const status = item.status.toUpperCase();
+  if (status === 'COMPLETED' || status === 'CANCELLED') return 'Completed';
+  return 'In Progress';
+}
+
+function inspectionTask(item: { status: string; actionRequired?: boolean }): 'Action Required' | 'In Progress' | 'Completed' {
+  const status = item.status.toUpperCase();
+  if (status === 'COMPLETED' || status === 'PUBLISHED' || status === 'CANCELLED') return 'Completed';
+  if (item.actionRequired) return 'Action Required';
+  return 'In Progress';
+}
+
 function statusLabel(status: string): string {
   return status
     .replaceAll('_', ' ')
@@ -609,45 +749,60 @@ export function MaintenanceScreen() {
   const opened = jobId ? (maintenanceAll.find((item) => item.id === jobId) ?? maintenance.find((item) => item.id === jobId)) : undefined;
   const job = jobId ? opened : undefined;
   return (
-    <Screen>
+    <Screen footer={!job ? <Button label="Report a repair" onPress={() => router.push('/flow/report')} /> : undefined}>
       <BackButton />
       {maintenance.length === 0 ? <Notice>No repairs.</Notice> : null}
-      {!job ? <Button label="Report a repair" onPress={() => router.push('/flow/report')} /> : null}
       {jobId && !opened ? <Notice>This repair is not on your account.</Notice> : null}
-      {!jobId ? <Text style={styles.h2}>Repairs</Text> : null}
+      {!jobId ? <FlowTitle title="Repairs" /> : null}
+      {!jobId ? <PropertyChip /> : null}
       {!jobId ? (
-        maintenance.map((item) => (
-          <Card key={item.id} onPress={() => router.push(`/flow/maintenance?job=${item.id}`)}>
-            <Text style={styles.title}>{item.title}</Text>
-            <Text style={styles.muted}>{[item.address, item.tracking, statusLabel(item.status)].filter(Boolean).join(' · ')}</Text>
-          </Card>
-        ))
+        maintenance.map((item) => {
+          const status = repairTask(item);
+          return (
+            <Card key={item.id} onPress={() => router.push(`/flow/maintenance?job=${item.id}`)}>
+              <View style={styles.between}>
+                <Text numberOfLines={2} style={styles.rowTitle}>{item.title}</Text>
+                <Tag label={status} tone={taskTone(status)} />
+              </View>
+              <Text style={styles.muted}>{[item.address, item.tracking].filter(Boolean).join(' · ')}</Text>
+            </Card>
+          );
+        })
       ) : null}
       {job ? (
         <>
-          <TaskHeader title={job.title} status={statusLabel(job.status)} />
-          <Text style={styles.body}>{job.address || 'Property not recorded on this repair'}</Text>
+          <FlowTitle compact title={repairHeading(job)} badge={statusLabel(job.status)} tone={repairTone(job.status)} />
+          <PropertyChip locked address={job.address || undefined} />
           <Card>
-            <Text style={styles.muted}>{[job.tracking, job.category, job.urgent ? 'Urgent' : ''].filter(Boolean).join(' · ')}</Text>
+            <View style={styles.metaRow}>
+              <View style={styles.grow}>
+                {job.tracking ? <Text style={styles.tracking}>{job.tracking}</Text> : null}
+                {job.category && job.category !== job.title && job.category !== repairHeading(job) ? <Text style={styles.muted}>{job.category}</Text> : null}
+              </View>
+              {job.createdAt ? <Text style={styles.reported}>Reported on {formatDisplayDate(job.createdAt)}</Text> : null}
+            </View>
+            {repairHeading(job) !== job.title ? <Text style={styles.body}>{job.title}</Text> : null}
             {job.photos.length > 0 ? <RepairPhotos photos={job.photos} /> : null}
             <RepairDecisions job={job} />
           </Card>
           <Card>
-            <Text style={styles.kicker}>BUILDING</Text>
-            <Text style={styles.title}>{job.buildingName || job.managerName || 'No building contact on this repair'}</Text>
+            <Text style={styles.sectionLabel}>Contacts</Text>
+            <Text style={styles.title}>{job.managerName || job.buildingName || job.strataName || 'No contact assigned on this repair'}</Text>
             {job.managerPhone ? <Button label={job.managerPhone} tone="outline" onPress={() => Linking.openURL(`tel:${job.managerPhone.replace(/\s/g, '')}`)} /> : null}
             {job.managerEmail ? <Button label={job.managerEmail} tone="outline" onPress={() => Linking.openURL(`mailto:${job.managerEmail}`)} /> : null}
-          </Card>
-          <Card>
-            <Text style={styles.kicker}>STRATA</Text>
-            <Text style={styles.title}>{job.strataName || 'No strata contact on this repair'}</Text>
-            {job.strataPlan ? <Text style={styles.muted}>{job.strataPlan}</Text> : null}
-            {job.strataPhone ? <Button label={job.strataPhone} tone="outline" onPress={() => Linking.openURL(`tel:${job.strataPhone.replace(/\s/g, '')}`)} /> : null}
-            {job.strataEmail ? <Button label={job.strataEmail} tone="outline" onPress={() => Linking.openURL(`mailto:${job.strataEmail}`)} /> : null}
+            {job.strataName && job.strataName !== (job.managerName || job.buildingName) ? (
+              <>
+                <Text style={styles.title}>{job.strataName}</Text>
+                {job.strataPlan ? <Text style={styles.muted}>{job.strataPlan}</Text> : null}
+                {job.strataPhone && job.strataPhone !== job.managerPhone ? <Button label={job.strataPhone} tone="outline" onPress={() => Linking.openURL(`tel:${job.strataPhone.replace(/\s/g, '')}`)} /> : null}
+                {job.strataEmail && job.strataEmail !== job.managerEmail ? <Button label={job.strataEmail} tone="outline" onPress={() => Linking.openURL(`mailto:${job.strataEmail}`)} /> : null}
+              </>
+            ) : job.strataPlan ? <Text style={styles.muted}>{job.strataPlan}</Text> : null}
           </Card>
           <View style={styles.stack}>
             <Button
               label="Message your agent"
+              icon="chatbubble-ellipses"
               onPress={() =>
                 router.push(
                   taskMessagePath({
@@ -659,8 +814,36 @@ export function MaintenanceScreen() {
                 )
               }
             />
+            <Button
+              label="Message the contractor"
+              icon="construct"
+              tone="outline"
+              onPress={() =>
+                router.push(
+                  taskMessagePath({
+                    subject: job.tracking ? `${job.tracking} — contractor` : job.title,
+                    category: 'Maintenance',
+                    caseType: 'MAINTENANCE',
+                    caseId: job.id,
+                  }),
+                )
+              }
+            />
             {job.scheduleApprovalPending ? <Button label="Respond to proposed time" tone="secondary" onPress={() => router.push(`/flow/appointment?job=${job.id}`)} /> : null}
           </View>
+          <Card>
+            <Text style={styles.sectionLabel}>Timeline</Text>
+            {repairTimeline(job).map((event) => (
+              <View key={event.key} style={styles.event}>
+                <Ionicons name={event.done ? 'checkmark-circle' : 'ellipse-outline'} size={18} color={event.done ? colors.green : colors.muted} />
+                <View style={styles.grow}>
+                  <Text style={styles.title}>{event.title}</Text>
+                  {event.body ? <Text style={styles.muted}>{event.body}</Text> : null}
+                </View>
+                {event.when ? <Text style={styles.reported}>{event.when}</Text> : null}
+              </View>
+            ))}
+          </Card>
         </>
       ) : null}
     </Screen>
@@ -673,18 +856,36 @@ export function AppointmentScreen() {
   const jobId = Array.isArray(params.job) ? params.job[0] : params.job;
   const { notify, maintenance, maintenanceAll, refreshAccount } = useDemo();
   const job = jobId ? (maintenanceAll.find((item) => item.id === jobId) ?? maintenance.find((item) => item.id === jobId)) : undefined;
+  const slots = (job?.scheduleProposedTimes || '')
+    .split(/\n|\/|·/)
+    .map((item) => item.trim())
+    .filter(Boolean);
+  const [picked, setPicked] = useState(0);
   return (
     <Screen>
       <BackButton />
-      <Text style={styles.h2}>Repair appointment</Text>
+      <FlowTitle title="Repair Appointment" badge={job?.scheduleApprovalPending ? 'Action required' : undefined} tone="amber" />
+      <PropertyChip />
       <Card>
         {!job ? <Notice>Open this from the repair.</Notice> : null}
-        <Tag label="Action Required" tone="amber" />
+        {job?.tracking ? <Text style={styles.muted}>{job.tracking}</Text> : null}
         <Text style={styles.title}>{job ? job.title : 'Repair appointment'}</Text>
-        <Text style={styles.body}>{job?.address || ''}</Text>
-        <Text style={styles.body}>{job?.scheduleProposedTimes || 'No time has been proposed yet.'}</Text>
+        <Text style={styles.kicker}>Contractor proposes</Text>
+        {slots.length === 0 ? <Text style={styles.body}>No time has been proposed yet.</Text> : null}
+        {slots.map((slot, index) => {
+          const selected = index === picked;
+          return (
+            <Pressable key={slot} accessibilityRole="radio" accessibilityState={{ selected }} onPress={() => setPicked(index)} style={[styles.slot, selected && styles.slotOn]}>
+              <Image source={require('../../assets/slice/date.png')} style={styles.dropIcon} />
+              <Text style={styles.body}>{slot}</Text>
+              <Ionicons name={selected ? 'checkmark-circle' : 'ellipse-outline'} size={18} color={selected ? colors.green : colors.muted} />
+            </Pressable>
+          );
+        })}
+        <View style={styles.row}>
+        <View style={styles.grow}>
         <Button
-          label="Confirm appointment"
+          label="Confirm"
           disabled={!job}
           onPress={() => {
             if (!job) return Promise.resolve();
@@ -697,32 +898,52 @@ export function AppointmentScreen() {
             );
           }}
         />
-        <Button label="Request another time" tone="secondary" disabled={!job} onPress={() => { if (job) router.push(`/flow/reschedule?job=${job.id}`); }} />
+        </View>
+        <View style={styles.grow}>
+        <Button label="Reschedule" tone="outline" disabled={!job} onPress={() => { if (job) router.push(`/flow/reschedule?job=${job.id}`); }} />
+        </View>
+        </View>
       </Card>
+      <SoftNote>Confirming a time does not give unrestricted access. Your access preference stays on the request.</SoftNote>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
   h2: { color: colors.ink, fontSize: 22, fontWeight: '700' },
+  pills: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  pill: { borderWidth: 1, borderColor: colors.line, backgroundColor: colors.card, borderRadius: 30, paddingHorizontal: 12, paddingVertical: 8 },
+  pillOn: { backgroundColor: colors.green, borderColor: colors.green },
+  pillText: { color: '#78857b', fontSize: 12, fontWeight: '600' },
+  pillTextOn: { color: '#fff' },
   kicker: { color: colors.green, fontSize: 11, fontWeight: '700', letterSpacing: 1 },
+  sectionLabel: { color: colors.greenDark, fontSize: 15, fontWeight: '700' },
+  metaRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
+  tracking: { color: colors.ink, fontSize: 13, fontWeight: '700' },
+  reported: { flexShrink: 0, color: colors.muted, fontSize: 12, textAlign: 'right' },
+  event: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
   title: { color: colors.ink, fontSize: 16, fontWeight: '700' },
   muted: { color: colors.muted, fontSize: 12, lineHeight: 18 },
   body: { color: colors.ink, fontSize: 14, lineHeight: 20 },
   stack: { gap: 8 },
   grow: { flex: 1 },
-  between: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
+  row: { flexDirection: 'row', gap: 8 },
+  rowLine: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  slot: { flexDirection: 'row', alignItems: 'center', gap: 10, borderWidth: 1, borderColor: colors.line, borderRadius: 16, padding: 12 },
+  slotOn: { borderColor: colors.green, backgroundColor: colors.soft },
+  between: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 },
+  rowTitle: { flex: 1, minWidth: 0, color: colors.ink, fontSize: 16, fontWeight: '700' },
+  ask: { color: colors.ink, fontSize: 17, fontWeight: '700' },
   urgent: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
     borderWidth: 1,
-    borderColor: colors.line,
-    borderRadius: 13,
+    borderColor: '#f3d7a2',
+    borderRadius: 16,
     padding: 14,
-    backgroundColor: colors.card,
+    backgroundColor: '#fff6e8',
   },
-  urgentOn: { borderColor: colors.amber, backgroundColor: colors.amberBg },
   urgentBox: {
     width: 24,
     height: 24,
@@ -735,6 +956,18 @@ const styles = StyleSheet.create({
   },
   urgentBoxOn: { borderColor: colors.amber, backgroundColor: colors.amber },
   urgentTitle: { color: colors.ink, fontSize: 14, fontWeight: '700' },
+  chips: { flexDirection: 'row', gap: 6, alignSelf: 'stretch' },
+  chip: { flex: 1, minWidth: 0, alignItems: 'center', borderWidth: 1, borderColor: colors.line, borderRadius: 999, paddingHorizontal: 4, paddingVertical: 7, backgroundColor: colors.card },
+  issue: { minHeight: 76 },
+  chipOn: { backgroundColor: colors.green, borderColor: colors.green },
+  chipText: { width: '100%', textAlign: 'center', color: colors.ink, fontSize: 12, fontWeight: '600' },
+  chipTextOn: { color: '#fff' },
+  photoDrop: { borderWidth: 1, borderStyle: 'dashed', borderColor: '#c9ddd4', borderRadius: 16, alignItems: 'center', gap: 4, paddingVertical: 12, backgroundColor: '#f7fbf9' },
+  photoTap: { alignItems: 'center', gap: 4 },
+  cameraLink: { color: colors.greenDark, fontSize: 13, fontWeight: '700' },
+  submitWrap: { alignItems: 'center' },
+  dropIcon: { width: 22, height: 22 },
+  dropTitle: { color: colors.greenDark, fontSize: 15, fontWeight: '700' },
   urgentHint: { color: colors.muted, fontSize: 12, lineHeight: 17, marginTop: 2 },
   urgentHintOn: { color: colors.amber },
   property: {

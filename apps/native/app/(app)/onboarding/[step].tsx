@@ -1,11 +1,11 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
-import { StyleSheet, Text } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
 import { downloadAuthedPdf } from '@/src/api/files';
 import { useAuth } from '@/src/auth/auth-context';
 import { pickEvidence } from '@/src/api/pick-evidence';
-import { ONBOARDING_LABEL, ONBOARDING_STEPS } from '@/src/demo/applications';
+import { ONBOARDING_STEPS } from '@/src/demo/applications';
 import { KeyCollectionForm } from '@/src/flows/key-collection';
 import { money } from '@/src/demo/model';
 import { useDemo } from '@/src/demo/store';
@@ -38,8 +38,13 @@ export default function OnboardingStepScreen() {
   return (
     <Screen>
       <BackButton fallback="/onboarding" />
-      <Text style={styles.title}>{item.title}</Text>
-      <Tag label={ONBOARDING_LABEL[status]} tone={status === 'completed' ? 'green' : status === 'uploaded' ? 'amber' : 'neutral'} />
+      <View style={styles.titleRow}>
+        <Text style={styles.title}>{item.title}</Text>
+        <Tag
+          label={status === 'completed' ? 'Completed' : status === 'uploaded' ? 'In Progress' : 'Action Required'}
+          tone={status === 'completed' ? 'green' : status === 'uploaded' ? 'amber' : 'red'}
+        />
+      </View>
       <Text style={styles.body}>{item.description}</Text>
       {amount ? (
         <Card>
@@ -101,7 +106,8 @@ export default function OnboardingStepScreen() {
 }
 
 const styles = StyleSheet.create({
-  title: { color: colors.ink, fontSize: 22, fontWeight: '700' },
+  titleRow: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 10 },
+  title: { flex: 1, minWidth: 0, color: colors.ink, fontSize: 22, fontWeight: '700' },
   body: { color: colors.muted, fontSize: 14, lineHeight: 20 },
   kicker: { color: colors.muted, fontSize: 11, fontWeight: '700', letterSpacing: 1 },
   amount: { color: colors.ink, fontSize: 28, fontWeight: '700' },

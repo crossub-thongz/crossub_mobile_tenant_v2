@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useRouter, type Href } from 'expo-router';
-import { forwardRef, useRef, useState, type ComponentRef, type ReactNode } from 'react';
+import { createContext, forwardRef, useContext, useLayoutEffect, useMemo, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -8,17 +8,34 @@ import { useDemo } from '@/src/demo/store';
 import { colors } from '@/src/theme';
 import { AppMenuButton } from '@/src/ui/app-menu';
 
-export function Screen({ children, tab = false, background }: { children: ReactNode; tab?: boolean; background?: string }) {
+const BackBarContext = createContext<((fallback: Href | null) => void) | null>(null);
+
+export function Screen({ children, tab = false, background, footer }: { children: ReactNode; tab?: boolean; background?: string; footer?: ReactNode }) {
   const insets = useSafeAreaInsets();
+  const [back, setBack] = useState<Href | null>(null);
+  const claim = useMemo(() => (fallback: Href | null) => setBack(fallback), []);
   return (
-    <SafeAreaView style={[styles.safe, background ? { backgroundColor: background } : null]} edges={tab ? ['top'] : ['top', 'bottom']}>
-      <ScrollView
-        contentContainerStyle={[styles.scroll, tab && { paddingBottom: 125 + Math.max(insets.bottom, 10) }]}
-        keyboardShouldPersistTaps="handled"
-      >
-        {children}
-      </ScrollView>
-    </SafeAreaView>
+    <BackBarContext.Provider value={claim}>
+      <SafeAreaView style={[styles.safe, background ? { backgroundColor: background } : null]} edges={tab ? ['top'] : ['top', 'bottom']}>
+        {back != null ? (
+          <View style={styles.backBar}>
+            <BackButton fallback={back} pinned />
+          </View>
+        ) : null}
+        <ScrollView
+          style={styles.fill}
+          contentContainerStyle={[
+            styles.scroll,
+            back != null && styles.scrollWithBack,
+            { paddingBottom: footer ? 16 : tab ? 125 + Math.max(insets.bottom, 10) : 24 + Math.max(insets.bottom, 12) },
+          ]}
+          keyboardShouldPersistTaps="handled"
+        >
+          {children}
+        </ScrollView>
+        {footer ? <View style={styles.footer}>{footer}</View> : null}
+      </SafeAreaView>
+    </BackBarContext.Provider>
   );
 }
 
@@ -47,11 +64,23 @@ export function TabHeader({ kicker, title }: { kicker: string; title: string }) 
   );
 }
 
-export function BackButton({ fallback = '/' }: { fallback?: Href }) {
+export function BackButton({ fallback = '/', pinned = false }: { fallback?: Href; pinned?: boolean }) {
   const router = useRouter();
+  const claim = useContext(BackBarContext);
+  useLayoutEffect(() => {
+    if (!claim || pinned) return;
+    claim(fallback);
+    return () => claim(null);
+  }, [claim, pinned, fallback]);
+  if (claim && !pinned) return null;
   return (
-    <Pressable accessibilityRole="button" onPress={() => (router.canGoBack() ? router.back() : router.replace(fallback))} style={styles.back}>
-      <Text style={styles.backText}>Back</Text>
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel="Back"
+      onPress={() => (router.canGoBack() ? router.back() : router.replace(fallback))}
+      style={styles.back}
+    >
+      <Ionicons name="chevron-back" size={22} color="#111111" />
     </Pressable>
   );
 }
@@ -79,12 +108,14 @@ export function RowItem({
   title,
   subtitle,
   tag,
+  tagTone,
   onPress,
 }: {
   icon: keyof typeof Ionicons.glyphMap;
   title: string;
   subtitle?: string;
   tag?: string;
+  tagTone?: 'neutral' | 'green' | 'amber' | 'red';
   onPress?: () => void;
 }) {
   const body = (
@@ -96,7 +127,7 @@ export function RowItem({
         <Text style={styles.itemTitle}>{title}</Text>
         {subtitle ? <Text style={styles.itemSub}>{subtitle}</Text> : null}
       </View>
-      {tag ? <Tag label={tag} tone={tag === 'Action Required' ? 'amber' : 'neutral'} /> : null}
+      {tag ? <Tag label={tag} tone={tagTone ?? taskTone(tag)} /> : null}
       <Ionicons name="chevron-forward" size={16} color="#9bad9f" />
     </View>
   );
@@ -108,10 +139,17 @@ export function RowItem({
   );
 }
 
-export function Tag({ label, tone = 'neutral' }: { label: string; tone?: 'neutral' | 'green' | 'amber' }) {
+export function taskTone(label: string): 'neutral' | 'green' | 'amber' | 'red' {
+  if (label === 'Action Required') return 'red';
+  if (label === 'In Progress') return 'amber';
+  if (label === 'Completed') return 'green';
+  return 'neutral';
+}
+
+export function Tag({ label, tone = 'neutral' }: { label: string; tone?: 'neutral' | 'green' | 'amber' | 'red' }) {
   return (
-    <View style={[styles.tag, tone === 'green' && styles.tagGreen, tone === 'amber' && styles.tagAmber]}>
-      <Text style={[styles.tagText, tone === 'green' && styles.tagTextGreen, tone === 'amber' && styles.tagTextAmber]}>{label}</Text>
+    <View style={[styles.tag, tone === 'green' && styles.tagGreen, tone === 'amber' && styles.tagAmber, tone === 'red' && styles.tagRed]}>
+      <Text style={[styles.tagText, tone === 'green' && styles.tagTextGreen, tone === 'amber' && styles.tagTextAmber, tone === 'red' && styles.tagTextRed]}>{label}</Text>
     </View>
   );
 }
@@ -121,11 +159,13 @@ export function Button({
   onPress,
   tone = 'primary',
   disabled = false,
+  icon,
 }: {
   label: string;
   onPress: () => unknown;
   tone?: 'primary' | 'secondary' | 'outline';
   disabled?: boolean;
+  icon?: keyof typeof Ionicons.glyphMap;
 }) {
   const locked = useRef(false);
   const [pending, setPending] = useState(false);
@@ -149,6 +189,7 @@ export function Button({
       onPress={handlePress}
       style={[styles.button, tone === 'secondary' && styles.buttonSecondary, tone === 'outline' && styles.buttonOutline, blocked && styles.buttonDisabled]}
     >
+      {icon ? <Ionicons name={icon} size={16} color={tone === 'primary' ? '#fff' : colors.greenDark} /> : null}
       <Text style={[styles.buttonText, tone !== 'primary' && styles.buttonTextDark]}>{label}</Text>
     </Pressable>
   );
@@ -252,10 +293,14 @@ export function ToastHost() {
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg },
-  scroll: { padding: 20, paddingBottom: 32, gap: 12 },
+  fill: { flex: 1 },
+  footer: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 8, backgroundColor: colors.bg },
+  backBar: { paddingHorizontal: 20, paddingTop: 16, paddingBottom: 4, backgroundColor: colors.bg },
+  scroll: { padding: 20, gap: 12 },
+  scrollWithBack: { paddingTop: 8 },
   top: { flexDirection: 'row', alignItems: 'center', marginBottom: 8 },
   headerTools: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  grow: { flex: 1 },
+  grow: { flex: 1, minWidth: 0 },
   kicker: { color: colors.green, fontSize: 11, fontWeight: '700', letterSpacing: 1.4 },
   h1: { color: colors.ink, fontSize: 28, fontWeight: '700', letterSpacing: -0.6 },
   h2: { color: colors.ink, fontSize: 22, fontWeight: '700', letterSpacing: -0.4 },
@@ -270,8 +315,16 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   badge: { position: 'absolute', top: 6, right: 6, width: 8, height: 8, borderRadius: 4, backgroundColor: colors.danger },
-  back: { alignSelf: 'flex-start', minHeight: 32, justifyContent: 'center' },
-  backText: { color: colors.green, fontWeight: '700', fontSize: 13 },
+  back: {
+    width: 44,
+    height: 44,
+    borderRadius: 14,
+    backgroundColor: colors.card,
+    borderWidth: 1,
+    borderColor: colors.line,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   card: {
     backgroundColor: colors.card,
     borderWidth: 1,
@@ -296,18 +349,22 @@ const styles = StyleSheet.create({
   },
   itemTitle: { color: colors.ink, fontSize: 14, fontWeight: '700' },
   itemSub: { color: colors.muted, fontSize: 12, marginTop: 3, lineHeight: 17 },
-  tag: { borderRadius: 99, paddingHorizontal: 8, paddingVertical: 4, backgroundColor: '#eef1ef' },
+  tag: { flexShrink: 0, borderRadius: 99, paddingHorizontal: 8, paddingVertical: 4, backgroundColor: '#eef1ef' },
   tagGreen: { backgroundColor: colors.greenTag },
   tagAmber: { backgroundColor: colors.amberBg },
+  tagRed: { backgroundColor: '#fde8ea' },
   tagText: { fontSize: 10, fontWeight: '700', color: '#75847a' },
   tagTextGreen: { color: colors.greenDark },
   tagTextAmber: { color: colors.amber },
+  tagTextRed: { color: colors.danger },
   button: {
     minHeight: 48,
     borderRadius: 24,
     backgroundColor: colors.green,
     alignItems: 'center',
     justifyContent: 'center',
+    flexDirection: 'row',
+    gap: 8,
     paddingHorizontal: 14,
   },
   buttonSecondary: { backgroundColor: '#f0f4f1' },

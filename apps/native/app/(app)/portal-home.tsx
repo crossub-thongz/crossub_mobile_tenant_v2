@@ -49,6 +49,7 @@ export default function PortalHomeScreen({ tab = false }: { tab?: boolean }) {
   const rentAmount = arrears?.outstanding ?? (demo.property.rent > 0 ? cycleAmount(demo.property.rent, cycle) : 0);
   const accountsRent = demo.scenario.ledger;
   const showsLedger = accountsRent && demo.ledgerConnected && demo.current;
+  const canSwitchProperty = demo.tenancies.filter((item) => item.current).length > 1;
 
   const attention: { id: string; icon: IonName; title: string; subtitle: string; href: Href }[] = [];
   if (demo.routineAction) {
@@ -56,7 +57,7 @@ export default function PortalHomeScreen({ tab = false }: { tab?: boolean }) {
     attention.push({
       id: 'routine',
       icon: 'clipboard-outline',
-      title: 'Routine inspection',
+      title: 'Routine Inspection',
       subtitle: routineSelfOpen(routine.status, routine.flow) ? 'Begin your self-inspection' : formatDisplayDate(routine.scheduledAt) || 'Open the visit',
       href: routineSelfOpen(routine.status, routine.flow) ? `/flow/self-inspection?id=${routine.id}` : `/flow/inspection?id=${routine.id}`,
     });
@@ -140,7 +141,7 @@ export default function PortalHomeScreen({ tab = false }: { tab?: boolean }) {
 
   const actions: { icon: IonName; title: string; subtitle: string; href: Href }[] = [
     { icon: 'construct-outline', title: 'Report Issue', subtitle: 'Submit maintenance request', href: '/flow/report' },
-    { icon: 'call-outline', title: 'Contact Us', subtitle: 'Contact us tell us your request', href: '/flow/new-message' },
+    { icon: 'call-outline', title: 'Contact Us', subtitle: 'Contact us tell us your request', href: '/flow/new-message?subject=Contact%20us' },
     { icon: 'clipboard-outline', title: 'Inspections', subtitle: 'Manage your inspections', href: '/flow/inspections' },
     ...(keyHref
       ? [{ icon: 'key-outline' as const, title: 'Key Handover', subtitle: 'Submit key handover', href: keyHref }]
@@ -199,13 +200,31 @@ export default function PortalHomeScreen({ tab = false }: { tab?: boolean }) {
           </Pressable>
           <AppMenuButton />
         </View>
-        <Pressable accessibilityRole="button" onPress={() => router.push(demo.current ? '/flow/properties' : '/listings')} style={styles.address}>
-          <Ionicons name="business" size={16} color={colors.green} />
+        <Pressable
+          accessibilityRole={canSwitchProperty || !demo.current ? 'button' : 'text'}
+          accessibilityLabel={canSwitchProperty ? 'Change property' : undefined}
+          onPress={
+            canSwitchProperty
+              ? () => router.push('/flow/properties')
+              : !demo.current
+                ? () => router.push('/listings')
+                : undefined
+          }
+          style={[styles.address, canSwitchProperty && styles.addressSwitch]}
+        >
+          <Ionicons name="business" size={16} color={canSwitchProperty ? colors.greenDark : colors.green} />
           <View style={styles.flex}>
-            <Text style={styles.addressKicker}>Current Address</Text>
-            <Text style={styles.addressTitle}>{demo.current ? demo.property.title : 'No property linked'}</Text>
+            <Text style={[styles.addressKicker, canSwitchProperty && styles.addressKickerSwitch]}>{canSwitchProperty ? 'Switch property' : 'Current Address'}</Text>
+            <Text style={styles.addressTitle} numberOfLines={2}>{demo.current ? demo.property.title : 'No property linked'}</Text>
           </View>
-          <Ionicons name="chevron-down" size={16} color={colors.muted} />
+          {canSwitchProperty ? (
+            <View style={styles.change}>
+              <Ionicons name="swap-horizontal" size={14} color="#fff" />
+              <Text style={styles.changeText}>Change</Text>
+            </View>
+          ) : !demo.current ? (
+            <Ionicons name="chevron-down" size={16} color={colors.muted} />
+          ) : null}
         </Pressable>
       </View>
 
@@ -285,8 +304,12 @@ const styles = StyleSheet.create({
   round: { width: 36, height: 36, borderRadius: 18, borderWidth: 1, borderColor: colors.line, alignItems: 'center', justifyContent: 'center' },
   dot: { position: 'absolute', top: 7, right: 8, width: 8, height: 8, borderRadius: 4, backgroundColor: colors.danger },
   address: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.soft, borderRadius: 16, padding: 12 },
+  addressSwitch: { backgroundColor: '#fff', borderWidth: 1.5, borderColor: colors.green },
   addressKicker: { color: colors.muted, fontSize: 11 },
+  addressKickerSwitch: { color: colors.greenDark, fontWeight: '700' },
   addressTitle: { color: colors.ink, fontSize: 14, fontWeight: '700' },
+  change: { flexShrink: 0, flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: colors.greenDark, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 7 },
+  changeText: { color: '#fff', fontSize: 12, fontWeight: '700' },
   flex: { flex: 1 },
   section: { color: colors.ink, fontSize: 18, fontWeight: '700', marginTop: 6 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },

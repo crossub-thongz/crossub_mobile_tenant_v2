@@ -70,9 +70,13 @@ export type MaintenanceDto = {
   id: string;
   orderNumber: string | null;
   status: string;
+  type?: string;
   urgent: boolean;
   description: string | null;
   categoryName: string | null;
+  createdAt?: string;
+  scheduledDate?: string | null;
+  completedDate?: string | null;
   photos: string[];
   propertyId?: string | null;
   propertyAddress: string | null;
@@ -97,6 +101,7 @@ export type NotificationDto = {
   href: string;
   read: boolean;
   type: string;
+  createdAt: string;
 };
 
 export type InspectionDto = {
@@ -145,6 +150,7 @@ export type VacatingDto = {
   terminationReason: string | null;
   keysReturned: boolean;
   keyReturnPhotoUrls: string[];
+  staffKeyReturnPhotoUrls?: string[];
   tenantKeyReturnSubmittedAt: string | null;
   cleaningArrangement: string;
   refundAmount: number | null;
@@ -170,9 +176,22 @@ export type KeyCollectionDto = {
   timeEnd: string | null;
   location: string | null;
   photos?: string[];
+  tenantReport?: {
+    submittedAt: string | null;
+    tagNumber: string | null;
+    keysCount: number | null;
+    entryDoorCount: number | null;
+    windowSlidingCount: number | null;
+    fobsCount: number | null;
+    remoteControlCount: number | null;
+    mailboxCount: number | null;
+    othersCount: number | null;
+  } | null;
 };
 
 export type OnboardingDto = {
+  propertyId?: string;
+  propertyAddress?: string;
   steps: OnboardingStepDto[];
   keyCollection?: KeyCollectionDto | null;
   onboardingComplete?: boolean;

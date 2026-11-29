@@ -1,3 +1,4 @@
+import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Image, StyleSheet, Text, View } from 'react-native';
 
@@ -5,6 +6,7 @@ import { sameProperty } from '@/src/api/load-account';
 import { tenantApi, type OutgoingInspection, type OutgoingSection } from '@/src/api/tenant';
 import { useDemo } from '@/src/demo/store';
 import { colors } from '@/src/theme';
+import { FlowTitle, PropertyChip } from '@/src/ui/flow-frame';
 import { BackButton, Button, Card, Field, Input, Notice, Screen } from '@/src/ui/ui';
 
 function pickReport(rows: OutgoingInspection[]): OutgoingInspection | null {
@@ -16,6 +18,7 @@ function pickReport(rows: OutgoingInspection[]): OutgoingInspection | null {
 }
 
 export function FinalScreen() {
+  const router = useRouter();
   const demo = useDemo();
   const [report, setReport] = useState<OutgoingInspection | null>(null);
   const [loading, setLoading] = useState(true);
@@ -80,7 +83,12 @@ export function FinalScreen() {
   return (
     <Screen>
       <BackButton />
-      <Text style={styles.h2}>Final inspection</Text>
+      <FlowTitle
+        title="Final Inspection"
+        badge={waiting ? 'Awaiting confirmation' : report?.status === 'confirmed' ? 'Confirmed' : undefined}
+        tone={report?.status === 'confirmed' ? 'green' : 'amber'}
+      />
+      <PropertyChip />
       {loading ? <ActivityIndicator color={colors.green} /> : null}
       {error ? <Text style={styles.error}>{error}</Text> : null}
       {!loading && !report ? (
@@ -88,18 +96,20 @@ export function FinalScreen() {
       ) : null}
       {report ? (
         <>
-          <Text style={styles.muted}>{report.propertyAddress || 'This tenancy'}</Text>
           <Card>
-            <Text style={styles.title}>{report.status.replace(/_/g, ' ')}</Text>
-            <Text style={styles.muted}>{report.sectionCount} section{report.sectionCount === 1 ? '' : 's'} on the report</Text>
+            <View style={styles.row}>
+              <Text style={styles.title}>Report Overview</Text>
+              <Text style={styles.kicker}>{report.sectionCount} section{report.sectionCount === 1 ? '' : 's'}</Text>
+            </View>
+            <Text style={styles.muted}>Section 1 of {report.sectionCount || sections.length || 1}</Text>
           </Card>
           {report.tenantOutgoingAttendance === 'pending' ? (
             <Card>
-              <Text style={styles.title}>Will you attend?</Text>
+              <Text style={styles.title}>Will You Attend?</Text>
               <View style={styles.row}>
                 <View style={styles.flex}>
                   <Button
-                    label="Yes"
+                    label="Confirm"
                     onPress={() => {
                       return tenantApi
                         .setOutgoingAttendance(report.vacatingCaseId, 'yes')
@@ -110,14 +120,9 @@ export function FinalScreen() {
                 </View>
                 <View style={styles.flex}>
                   <Button
-                    label="No"
-                    tone="secondary"
-                    onPress={() => {
-                      return tenantApi
-                        .setOutgoingAttendance(report.vacatingCaseId, 'no')
-                        .then(() => setReport({ ...report, tenantOutgoingAttendance: 'no' }))
-                        .catch((err) => setError(err instanceof Error ? err.message : 'Could not save attendance'));
-                    }}
+                    label="Reschedule"
+                    tone="outline"
+                    onPress={() => router.push('/flow/reschedule')}
                   />
                 </View>
               </View>
@@ -146,7 +151,7 @@ export function FinalScreen() {
                       placeholder="What should be reviewed?"
                     />
                   </Field>
-                  <Button label="Send dispute" tone="outline" onPress={() => dispute(section)} />
+                  <Button label="Dispute this section" tone="outline" onPress={() => dispute(section)} />
                 </>
               ) : null}
             </Card>
@@ -155,7 +160,7 @@ export function FinalScreen() {
             <Notice>You approved this final report.</Notice>
           ) : waiting ? (
             <Button
-              label={busy ? 'Submitting…' : 'Approve the report'}
+              label={busy ? 'Submitting…' : 'Confirm final report'}
               onPress={() => {
                 if (busy) return;
                 setBusy(true);
@@ -180,6 +185,7 @@ export function FinalScreen() {
 const styles = StyleSheet.create({
   h2: { color: colors.ink, fontSize: 22, fontWeight: '700' },
   title: { color: colors.ink, fontSize: 16, fontWeight: '700', textTransform: 'capitalize' },
+  kicker: { color: colors.green, fontSize: 13, fontWeight: '700' },
   body: { color: colors.ink, fontSize: 14, lineHeight: 20 },
   muted: { color: colors.muted, fontSize: 13, lineHeight: 18 },
   error: { color: colors.danger, fontSize: 13 },

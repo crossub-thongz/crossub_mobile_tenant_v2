@@ -1,6 +1,6 @@
 import Constants from 'expo-constants';
 import * as SecureStore from 'expo-secure-store';
-import { Platform } from 'react-native';
+import { Linking, Platform } from 'react-native';
 
 const APP_NAME = Constants.expoConfig?.name ?? 'CROSSUB';
 
@@ -51,6 +51,37 @@ export async function unlockWithBiometrics(): Promise<boolean> {
   return result.success;
 }
 
+export const BIOMETRIC_NOT_ENROLLED = 'not_enrolled';
+
+/** Open the phone page where Face ID or a fingerprint is turned on. */
+export async function openBiometricSettings(): Promise<void> {
+  if (Platform.OS === 'ios') {
+    const pages = ['App-Prefs:root=TOUCHID_PASSCODE', 'App-Prefs:PASSCODE'];
+    for (const page of pages) {
+      try {
+        await Linking.openURL(page);
+        return;
+      } catch {
+        // The next address is the fallback.
+      }
+    }
+  }
+  if (Platform.OS === 'android') {
+    try {
+      await Linking.sendIntent('android.settings.BIOMETRIC_ENROLL');
+      return;
+    } catch {
+      try {
+        await Linking.sendIntent('android.settings.SECURITY_SETTINGS');
+        return;
+      } catch {
+        // Fall through to the app settings page.
+      }
+    }
+  }
+  await Linking.openSettings();
+}
+
 /** Turn device unlock on. Returns an error string, or null once the phone has confirmed it. */
 export async function enableDeviceLock(): Promise<string | null> {
   if (Platform.OS === 'web') return 'Biometric unlock runs on the iPhone and Android app.';
@@ -63,7 +94,7 @@ export async function enableDeviceLock(): Promise<string | null> {
   const hardware = await LocalAuthentication.hasHardwareAsync();
   if (!hardware) return 'This phone has no biometric unlock.';
   const enrolled = await LocalAuthentication.isEnrolledAsync();
-  if (!enrolled) return 'Set up Face ID or a fingerprint in the phone settings first.';
+  if (!enrolled) return BIOMETRIC_NOT_ENROLLED;
   const confirmed = await unlockWithBiometrics();
   if (!confirmed) return 'Biometric unlock was not confirmed.';
   await writeFlag(true);

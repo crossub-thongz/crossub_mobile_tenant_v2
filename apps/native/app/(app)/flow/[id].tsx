@@ -2,7 +2,7 @@ import { useLocalSearchParams } from 'expo-router';
 import type { ComponentType } from 'react';
 import { Text } from 'react-native';
 
-import { HouseholdScreen, DocumentsScreen, NotificationSettingsScreen, PersonalScreen, PropertiesScreen, SecurityScreen, TenancyScreen } from '@/src/flows/account';
+import { AgreementScreen, ChangePasswordScreen, HouseholdScreen, DocumentsScreen, LeaseScreen, NotificationSettingsScreen, PersonalScreen, PropertiesScreen, SecurityScreen, SessionsScreen, TenancyScreen } from '@/src/flows/account';
 import { CleaningScreen, FinalScreen, KeysScreen, RenewalScreen, SettlementScreen, VacatingScreen } from '@/src/flows/lifecycle';
 import { CompletedChatScreen, ConversationScreen, CrosScreen, NewMessageScreen, NotificationsScreen } from '@/src/flows/messages';
 import { InvoicesScreen, LedgerScreen, ReceiptsScreen, RentDetailsScreen } from '@/src/flows/money';
@@ -46,11 +46,15 @@ const screens: Record<string, ComponentType> = {
   notifications: NotificationsScreen,
   properties: PropertiesScreen,
   tenancy: TenancyScreen,
+  agreement: AgreementScreen,
+  lease: LeaseScreen,
   documents: DocumentsScreen,
   household: HouseholdScreen,
   personal: PersonalScreen,
   'notification-settings': NotificationSettingsScreen,
   security: SecurityScreen,
+  sessions: SessionsScreen,
+  'change-password': ChangePasswordScreen,
 };
 
 export default function FlowScreen() {
