@@ -1,7 +1,9 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useRouter, type Href } from 'expo-router';
+import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { apiJson } from '@/src/api/http';
 import { formatDisplayDate, formatDisplayDateTime, routineSelfOpen } from '@/src/api/dates';
 import { inspectionPath } from '@/src/api/load-account';
 import { cycleAmount, normalizeCycle } from '@/src/api/rent';
@@ -11,7 +13,7 @@ import { colors } from '@/src/theme';
 import { useDemo } from '@/src/demo/store';
 import { useRentArrears } from '@/src/flows/arrears-banner';
 import { AppMenuButton } from '@/src/ui/app-menu';
-import { BackButton, Screen } from '@/src/ui/ui';
+import { BackButton, Button, Screen } from '@/src/ui/ui';
 
 type IonName = keyof typeof Ionicons.glyphMap;
 
@@ -24,7 +26,7 @@ function statusTone(status: string): 'progress' | 'done' | 'attention' {
 
 function statusText(status: string): string {
   const words = status.replaceAll('_', ' ').toLowerCase();
-  return words.replace(/(^|\s)\S/g, (letter) => letter.toUpperCase());
+  return words ? words.charAt(0).toUpperCase() + words.slice(1) : '';
 }
 
 function cycleLabel(cycle: ReturnType<typeof normalizeCycle>): string {
@@ -37,6 +39,19 @@ export default function PortalHomeScreen({ tab = false }: { tab?: boolean }) {
   const router = useRouter();
   const { user } = useAuth();
   const demo = useDemo();
+  const [accountName, setAccountName] = useState('');
+  useEffect(() => {
+    let cancelled = false;
+    void apiJson<{ user?: { firstName?: string | null; lastName?: string | null } }>('/api/auth/me')
+      .then((body) => {
+        const next = [body.user?.firstName, body.user?.lastName].map((part) => part?.trim()).filter(Boolean).join(' ');
+        if (!cancelled && next) setAccountName(next);
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [user?.email]);
   const arrears = useRentArrears();
   const unreadNotices = demo.notices.some((item) => !item.read);
   const openRepairs = demo.maintenance.filter((item) => item.status !== 'COMPLETED' && item.status !== 'CANCELLED');
@@ -57,9 +72,9 @@ export default function PortalHomeScreen({ tab = false }: { tab?: boolean }) {
     attention.push({
       id: 'routine',
       icon: 'clipboard-outline',
-      title: 'Routine Inspection',
+      title: 'Routine inspection',
       subtitle: routineSelfOpen(routine.status, routine.flow) ? 'Begin your self-inspection' : formatDisplayDate(routine.scheduledAt) || 'Open the visit',
-      href: routineSelfOpen(routine.status, routine.flow) ? `/flow/self-inspection?id=${routine.id}` : `/flow/inspection?id=${routine.id}`,
+      href: routineSelfOpen(routine.status, routine.flow) ? `/flow/self-inspection?record=${routine.id}` : `/flow/inspection?record=${routine.id}`,
     });
   }
   if (onboardingOpen) {
@@ -140,11 +155,11 @@ export default function PortalHomeScreen({ tab = false }: { tab?: boolean }) {
   ];
 
   const actions: { icon: IonName; title: string; subtitle: string; href: Href }[] = [
-    { icon: 'construct-outline', title: 'Report Issue', subtitle: 'Submit maintenance request', href: '/flow/report' },
-    { icon: 'call-outline', title: 'Contact Us', subtitle: 'Contact us tell us your request', href: '/flow/new-message?subject=Contact%20us' },
+    { icon: 'construct-outline', title: 'Report issue', subtitle: 'Submit maintenance request', href: '/flow/report' },
+    { icon: 'call-outline', title: 'Contact us', subtitle: 'Contact us tell us your request', href: '/flow/new-message?subject=Contact%20us' },
     { icon: 'clipboard-outline', title: 'Inspections', subtitle: 'Manage your inspections', href: '/flow/inspections' },
     ...(keyHref
-      ? [{ icon: 'key-outline' as const, title: 'Key Handover', subtitle: 'Submit key handover', href: keyHref }]
+      ? [{ icon: 'key-outline' as const, title: 'Key handover', subtitle: 'Submit key handover', href: keyHref }]
       : []),
   ];
 
@@ -155,7 +170,7 @@ export default function PortalHomeScreen({ tab = false }: { tab?: boolean }) {
       title: 'Rent past the paid-to date',
       meta: `Due on ${arrears.paidToLabel}`,
       value: money(arrears.outstanding),
-      action: 'Pay Now',
+      action: 'Pay now',
       href: '/payments',
     });
   }
@@ -165,17 +180,17 @@ export default function PortalHomeScreen({ tab = false }: { tab?: boolean }) {
       title: 'End of lease',
       meta: 'Vacate',
       value: demo.vacating.vacateDate || 'Date on the notice',
-      action: 'Renew Now',
+      action: 'Renew now',
       href: '/termination',
     });
   }
   if (!arrears && rentAmount > 0) {
     slides.push({
       id: 'rent',
-      title: 'Next Rent Payment',
+      title: 'Next rent payment',
       meta: cycleLabel(cycle),
       value: money(rentAmount),
-      action: 'Pay Now',
+      action: 'Pay now',
       href: showsLedger ? '/payments' : '/flow/rent-details',
     });
   }
@@ -183,7 +198,7 @@ export default function PortalHomeScreen({ tab = false }: { tab?: boolean }) {
     if (item.id === 'vacating') continue;
     slides.push({ id: item.id, title: item.title, meta: '', value: item.subtitle, action: 'Open', href: item.href });
   }
-  const name = demo.tenantName || [user?.firstName, user?.lastName].map((part) => part?.trim()).filter(Boolean).join(' ');
+  const name = demo.tenantName || accountName || [user?.firstName, user?.lastName].map((part) => part?.trim()).filter(Boolean).join(' ');
 
   return (
     <Screen tab={tab} background={colors.bg}>
@@ -214,7 +229,7 @@ export default function PortalHomeScreen({ tab = false }: { tab?: boolean }) {
         >
           <Ionicons name="business" size={16} color={canSwitchProperty ? colors.greenDark : colors.green} />
           <View style={styles.flex}>
-            <Text style={[styles.addressKicker, canSwitchProperty && styles.addressKickerSwitch]}>{canSwitchProperty ? 'Switch property' : 'Current Address'}</Text>
+            <Text style={[styles.addressKicker, canSwitchProperty && styles.addressKickerSwitch]}>{canSwitchProperty ? 'Switch property' : 'Current address'}</Text>
             <Text style={styles.addressTitle} numberOfLines={2}>{demo.current ? demo.property.title : 'No property linked'}</Text>
           </View>
           {canSwitchProperty ? (
@@ -265,9 +280,16 @@ export default function PortalHomeScreen({ tab = false }: { tab?: boolean }) {
       ) : null}
 
       {demo.accountStatus === 'loading' ? <Text style={styles.meta}>Loading your tenancy…</Text> : null}
-      {demo.accountError ? <Text style={styles.error}>{demo.accountError}</Text> : null}
+      {demo.accountError && /system access agreement/i.test(demo.accountError) ? (
+        <View style={styles.agreement}>
+          <Text style={styles.agreementText}>{demo.accountError}</Text>
+          <Button label="Review and sign" onPress={() => router.push('/help/agreement')} />
+        </View>
+      ) : demo.accountError ? (
+        <Text style={styles.error}>{demo.accountError}</Text>
+      ) : null}
 
-      <Text style={styles.section}>In Progress</Text>
+      <Text style={styles.section}>In progress</Text>
       {progress.length === 0 ? <Text style={styles.meta}>Nothing is in progress.</Text> : (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.slideRow}>
           {progress.map((item) => {
@@ -327,6 +349,8 @@ const styles = StyleSheet.create({
   payText: { color: colors.green, fontSize: 12, fontWeight: '700' },
   meta: { color: colors.muted, fontSize: 12, lineHeight: 16 },
   error: { color: colors.danger, fontSize: 13 },
+  agreement: { backgroundColor: '#fff', borderRadius: 22, padding: 16, gap: 12 },
+  agreementText: { color: colors.ink, fontSize: 14, lineHeight: 20 },
   job: { width: 260, flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#fff', borderRadius: 22, padding: 14 },
   jobIcon: { width: 36, height: 36, borderRadius: 18, backgroundColor: colors.soft, alignItems: 'center', justifyContent: 'center' },
   jobTitle: { color: colors.ink, fontSize: 14, fontWeight: '700' },

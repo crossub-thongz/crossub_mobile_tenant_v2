@@ -22,7 +22,7 @@ export default function LeaseDocumentScreen() {
   return (
     <Screen>
       <BackButton fallback="/lease" />
-      <Text style={styles.kicker}>LEASE DOCUMENT</Text>
+      <Text style={styles.kicker}>Lease document</Text>
       <Text style={styles.title}>{doc.name}</Text>
       <Text style={styles.body}>Uploaded {doc.uploaded}</Text>
       <Card>

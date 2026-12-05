@@ -69,7 +69,7 @@ export default function TerminationScreen() {
   return (
     <Screen>
       <BackButton fallback="/" />
-      <Text style={styles.kicker}>NOTICE FROM CROSSUB</Text>
+      <Text style={styles.kicker}>Notice from CROSSUB</Text>
       <Text style={styles.title}>Termination notice</Text>
       <Card>
         <Text style={styles.address}>{demo.vacating?.address || demo.property.title}</Text>

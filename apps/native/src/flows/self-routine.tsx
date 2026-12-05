@@ -93,8 +93,8 @@ function toDraft(rooms: Room[]): RoutineSelfArea[] {
 export function SelfInspectionScreen() {
   const router = useRouter();
   const demo = useDemo();
-  const params = useLocalSearchParams<{ id?: string | string[] }>();
-  const requestedId = routeRecordId(params.id);
+  const params = useLocalSearchParams<{ record?: string | string[] }>();
+  const requestedId = routeRecordId(params.record);
   const [inspectionId, setInspectionId] = useState<string | null>(null);
   const [areas, setAreas] = useState<Room[]>([]);
   const [index, setIndex] = useState(0);
@@ -238,7 +238,7 @@ export function SelfInspectionScreen() {
   return (
     <Screen>
       <BackButton />
-      <FlowTitle title="Self Inspection" />
+      <FlowTitle title="Self inspection" />
       <PropertyChip />
       {loading ? <ActivityIndicator color={colors.green} /> : null}
       {error ? <Text style={styles.error}>{error}</Text> : null}
@@ -256,7 +256,7 @@ export function SelfInspectionScreen() {
             <Step icon={require('../../assets/slice/photograph.png')} title="Photograph each room" body="Follow the guided room-by-room list." />
             <Step icon={require('../../assets/slice/review.png')} title="Review & submit" body="Add notes and send directly in app." />
           </Card>
-          <Button label="Contact Property Manager" onPress={() => router.push(messagePath('Self Inspection', 'Inspection'))} />
+          <Button label="Contact property manager" onPress={() => router.push(messagePath('Self inspection', 'Inspection'))} />
         </>
       ) : null}
       {area ? (
@@ -265,11 +265,11 @@ export function SelfInspectionScreen() {
             {area.areaName} · {index + 1} of {areas.length}
           </Text>
           <Card>
-            <Text style={styles.kicker}>WHAT TO PHOTOGRAPH</Text>
+            <Text style={styles.kicker}>What to photograph</Text>
             <Text style={styles.body}>{tipFor(area.areaName, area.guide)}</Text>
             {area.referencePhotos.length > 0 ? (
               <>
-                <Text style={styles.kicker}>WHEN YOU MOVED IN</Text>
+                <Text style={styles.kicker}>When you moved in</Text>
                 <View style={styles.photos}>
                   {area.referencePhotos.map((url) => (
                     <Image key={url} source={{ uri: url }} style={styles.photo} />

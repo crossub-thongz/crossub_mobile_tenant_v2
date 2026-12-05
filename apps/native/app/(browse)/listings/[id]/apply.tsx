@@ -84,7 +84,7 @@ export default function ApplyScreen() {
   if (submittedId) {
     return (
       <Screen>
-        <Text style={styles.kicker}>APPLICATION SENT</Text>
+        <Text style={styles.kicker}>Application sent</Text>
         <Text style={styles.title}>{property.address}</Text>
         <Text style={styles.body}>Your application was sent to CROSSUB. The reference is on the confirmation from the tenant API.</Text>
         {status === 'authed' ? (
@@ -175,7 +175,7 @@ export default function ApplyScreen() {
     <Screen>
       <BackButton fallback={`/listings/${property.id}`} />
       <Text style={styles.kicker}>
-        NSW APPLICATION · {step + 1} OF {STEPS.length}
+        NSW application · {step + 1} of {STEPS.length}
       </Text>
       <Text style={styles.title}>{current.title}</Text>
       <Text style={styles.body}>{property.address}</Text>

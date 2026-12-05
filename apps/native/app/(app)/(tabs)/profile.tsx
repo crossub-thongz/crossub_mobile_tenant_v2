@@ -51,13 +51,17 @@ export default function ProfileScreen() {
 
       <Section title="Account & preferences" />
       <Card>
-        <RowItem icon="person-outline" title="Personal information" subtitle="Manage verified contact details" onPress={() => router.push('/flow/personal')} />
+        <RowItem icon="person-outline" title="Personal information" subtitle="Request a correction" onPress={() => router.push('/flow/personal')} />
         <RowItem icon="notifications-outline" title="Notifications" subtitle="Choose your update preferences" onPress={() => router.push('/flow/notification-settings')} />
         <RowItem icon="shield-outline" title="Privacy & security" subtitle="Password and biometric login" onPress={() => router.push('/flow/security')} />
         <RowItem icon="information-circle-outline" title="Help & support" subtitle="Get in touch" onPress={() => router.push('/help')} />
       </Card>
 
-      <Pressable accessibilityRole="button" onPress={() => logout()} style={styles.signOut}>
+      <Pressable
+        accessibilityRole="button"
+        onPress={() => logout()}
+        style={({ pressed }) => [styles.signOut, pressed && styles.signOutPressed]}
+      >
         <Text style={styles.signOutText}>Sign out</Text>
       </Pressable>
     </Screen>
@@ -67,6 +71,17 @@ export default function ProfileScreen() {
 const styles = StyleSheet.create({
   name: { color: colors.ink, fontSize: 16, fontWeight: '700' },
   muted: { color: colors.muted, fontSize: 12, lineHeight: 18 },
-  signOut: { minHeight: 44, alignItems: 'center', justifyContent: 'center' },
-  signOutText: { color: colors.danger, fontWeight: '700' },
+  signOut: {
+    marginTop: 8,
+    minHeight: 48,
+    borderRadius: 24,
+    borderWidth: 1,
+    borderColor: colors.danger,
+    backgroundColor: '#fff',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 14,
+  },
+  signOutPressed: { backgroundColor: '#fde8ea' },
+  signOutText: { color: colors.danger, fontSize: 15, fontWeight: '700' },
 });

@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useRouter } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, Animated, Image, Linking, Pressable, Share, StyleSheet, Switch, Text, View, type ImageSourcePropType } from 'react-native';
+import { useEffect, useState } from 'react';
+import { Alert, Image, Linking, Pressable, Share, StyleSheet, Switch, Text, View, type ImageSourcePropType } from 'react-native';
 
 import { downloadAuthedPdf, isApiFile } from '@/src/api/files';
 import { sameProperty, type LiveDocument, type LiveInspection } from '@/src/api/load-account';
@@ -15,7 +15,7 @@ import { useAuth } from '@/src/auth/auth-context';
 import { useDemo } from '@/src/demo/store';
 import { colors } from '@/src/theme';
 import { messagePath } from '@/src/flows/messages';
-import { FlowTitle, PropertyChip, SoftNote } from '@/src/ui/flow-frame';
+import { FlowTitle, PropertyChip } from '@/src/ui/flow-frame';
 import { BackButton, Button, Card, Field, Input, Notice, Screen } from '@/src/ui/ui';
 
 export function PropertiesScreen() {
@@ -37,11 +37,11 @@ export function PropertiesScreen() {
       <BackButton />
       <FlowTitle title="My properties" />
       {tenancies.length === 0 ? <Notice>No properties are on this account.</Notice> : null}
-      {active.length > 0 ? <Text style={styles.kicker}>CURRENT</Text> : null}
+      {active.length > 0 ? <Text style={styles.kicker}>Current</Text> : null}
       {active.map((item) => (
         <PropertyCard key={item.id} item={item} selected={showing === item.id} onPress={() => choose(item.id)} />
       ))}
-      {previous.length > 0 ? <Text style={styles.kicker}>PREVIOUS</Text> : null}
+      {previous.length > 0 ? <Text style={styles.kicker}>Previous</Text> : null}
       {previous.map((item) => (
         <PropertyCard key={item.id} item={item} selected={showing === item.id} previous onPress={() => choose(item.id)} />
       ))}
@@ -65,7 +65,7 @@ export function TenancyScreen() {
       <PropertyChip />
       <Card>
         <View style={styles.between}>
-          <Text style={styles.kicker}>RENT & PAYMENT</Text>
+          <Text style={styles.kicker}>Rent and payment</Text>
           {paymentReference ? (
             <Pressable
               accessibilityRole="button"
@@ -89,9 +89,6 @@ export function TenancyScreen() {
         <Fact label="Parking & storage" value={property.extras || 'Not included'} />
         <Fact label="Managed by" value={scenario.team} />
       </Card>
-      <SoftNote icon={require('../../assets/slice2/info.png')}>
-        Lease dates, rent and property records are changed by the agency. A correction request goes through inbox and does not rewrite signed documents.
-      </SoftNote>
       <Card onPress={() => router.push('/rent-review')}>
         <View style={styles.docRow}>
           <Ionicons name="trending-up-outline" size={22} color={colors.greenDark} />
@@ -131,7 +128,7 @@ export function AgreementScreen() {
     <Screen>
       <BackButton />
       <FlowTitle title="Residential tenancy agreement" badge={current ? 'Active' : 'Ended'} tone={current ? 'green' : 'amber'} />
-      <Text style={styles.kicker}>LEASE DOCUMENT</Text>
+      <Text style={styles.kicker}>Lease document</Text>
       <PropertyChip />
       <Card>
         <View style={styles.split}>
@@ -140,13 +137,13 @@ export function AgreementScreen() {
               {property.rent > 0 ? money(property.rent) : '—'}
               {property.rent > 0 ? <Text style={styles.per}> /{frequency}</Text> : null}
             </Text>
-            <Text style={styles.kicker}>WEEKLY RENT</Text>
+            <Text style={styles.kicker}>Weekly rent</Text>
           </View>
           <View style={styles.term}>
             <Text style={styles.rentLine} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
               {property.type || '—'}
             </Text>
-            <Text style={styles.kicker}>TERM</Text>
+            <Text style={styles.kicker}>Term</Text>
           </View>
         </View>
         <View style={styles.rule} />
@@ -160,9 +157,6 @@ export function AgreementScreen() {
         )}
       </Card>
       {error ? <Text style={styles.error}>{error}</Text> : null}
-      <SoftNote symbol="lock-closed-outline">
-        For your security, the signed PDF opens through a short-lived link.
-      </SoftNote>
     </Screen>
   );
 }
@@ -196,7 +190,7 @@ export function LeaseScreen() {
           </View>
         ) : null}
       </Card>
-      <Text style={styles.kicker}>KEY DOCUMENTS</Text>
+      <Text style={styles.kicker}>Key documents</Text>
       <Card>
         {leaseDocs.length === 0 && !rentReview ? <Text style={styles.muted}>No lease file is on this tenancy yet.</Text> : null}
         {leaseDocs.map((doc) => (
@@ -216,7 +210,7 @@ export function LeaseScreen() {
           />
         ) : null}
       </Card>
-      {other.length > 0 ? <Text style={styles.kicker}>DOCUMENTS</Text> : null}
+      {other.length > 0 ? <Text style={styles.kicker}>Documents</Text> : null}
       {other.length > 0 ? (
         <Card>
           {other.map((doc) => (
@@ -245,9 +239,6 @@ export function DocumentsScreen() {
           <DocRow name={doc.title} meta={[doc.uploaded, 'PDF'].filter(Boolean).join(' · ')} icon={docIcon(doc.category, doc.title)} />
         </Card>
       ))}
-      <SoftNote symbol="lock-closed-outline">
-        Files open through a short-lived authorised link. They are not stored at a public address.
-      </SoftNote>
     </Screen>
   );
 }
@@ -301,7 +292,7 @@ export function HouseholdScreen() {
       <PropertyChip />
       {error ? <Text style={styles.error}>{error}</Text> : null}
       {members && count === 0 ? <Notice>No household members are recorded on this tenancy.</Notice> : null}
-      {count > 0 ? <Text style={styles.kicker}>{count} {count === 1 ? 'MEMBER' : 'MEMBERS'}</Text> : null}
+      {count > 0 ? <Text style={styles.kicker}>{count} {count === 1 ? 'Member' : 'Members'}</Text> : null}
       {members?.map((member) => {
         const name = member.name || 'Name not recorded';
         return (
@@ -314,14 +305,11 @@ export function HouseholdScreen() {
                 <Text style={styles.title}>{name}{member.isSelf ? ' (you)' : ''}</Text>
                 <Text style={styles.muted}>{member.role === 'PRIMARY_TENANT' ? 'Tenant · Primary contact' : HOUSEHOLD_ROLE[member.role]}</Text>
               </View>
-              {member.isSelf ? <Text style={styles.chevron}>›</Text> : <Ionicons name="lock-closed-outline" size={20} color={colors.ink} style={styles.lock} />}
+              {member.isSelf ? null : <Ionicons name="lock-closed-outline" size={20} color={colors.ink} style={styles.lock} />}
             </View>
           </Card>
         );
       })}
-      <SoftNote symbol="lock-closed-outline">
-        For privacy, other members’ email and phone details are hidden.
-      </SoftNote>
       <Text style={styles.center}>Need to add or remove a housemate?</Text>
       <Button label="Request a household update" tone="outline" onPress={() => router.push('/flow/new-message?subject=Household%20update')} />
     </Screen>
@@ -329,28 +317,20 @@ export function HouseholdScreen() {
 }
 
 export function PersonalScreen() {
+  const router = useRouter();
   const { user } = useAuth();
+  const { scenario } = useDemo();
   const [profile, setProfile] = useState<Awaited<ReturnType<typeof tenantApi.profile>> | null>(null);
-  const [phone, setPhone] = useState('');
   const [error, setError] = useState<string | null>(null);
-  const [saveState, setSaveState] = useState<'idle' | 'saving' | 'saved'>('idle');
-  const saveScale = useRef(new Animated.Value(1)).current;
-  const savedTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  useEffect(() => {
-    return () => {
-      if (savedTimer.current) clearTimeout(savedTimer.current);
-    };
-  }, []);
+  const selfManage = scenario.id === 'self-accounting';
+  const contact = selfManage ? 'your agent' : 'your account manager';
 
   useEffect(() => {
     let cancelled = false;
     void tenantApi
       .profile()
       .then((next) => {
-        if (cancelled) return;
-        setProfile(next);
-        setPhone(next.phone ?? '');
+        if (!cancelled) setProfile(next);
       })
       .catch((err) => {
         if (!cancelled) setError(err instanceof Error ? err.message : 'Could not load this profile');
@@ -362,24 +342,25 @@ export function PersonalScreen() {
 
   const name = [profile?.firstName ?? user?.firstName, profile?.lastName ?? user?.lastName].filter(Boolean).join(' ');
   const email = profile?.email || user?.email || '';
+  const phone = profile?.phone?.trim() || '';
 
   return (
     <Screen>
       <BackButton />
       <FlowTitle title="Personal information" />
-      <Text style={styles.muted}>Manage your contact details for tenancy updates.</Text>
+      <Text style={styles.muted}>These details come from the tenancy. To correct them, send a request to {contact}.</Text>
       {error ? <Text style={styles.error}>{error}</Text> : null}
       <Card>
         <View style={styles.nameBox}>
           <View style={styles.between}>
-            <Text style={styles.kicker}>LEGAL NAME</Text>
+            <Text style={styles.kicker}>Name</Text>
             <View style={styles.readonly}>
               <Ionicons name="lock-closed-outline" size={14} color={colors.muted} />
               <Text style={styles.readonlyText}>Read only</Text>
             </View>
           </View>
           <Text style={styles.amountSm}>{name || 'Not on this account'}</Text>
-          <Text style={styles.muted}>A legal-name change is a request to the agency.</Text>
+          <Text style={styles.muted}>A correction is a request to {contact}.</Text>
         </View>
         <View style={styles.docRow}>
           <Ionicons name="mail-outline" size={22} color={colors.greenDark} />
@@ -388,62 +369,19 @@ export function PersonalScreen() {
             <Text style={styles.title}>{email || 'Not on this account'}</Text>
           </View>
         </View>
-        <Field label="Phone">
-          <Input
-            value={phone}
-            onChangeText={(next) => {
-              setPhone(next);
-              if (saveState === 'saved') setSaveState('idle');
-            }}
-            keyboardType="phone-pad"
-            placeholder="Not on this account"
-          />
-        </Field>
-        <Animated.View style={{ transform: [{ scale: saveScale }] }}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityState={{ disabled: saveState === 'saving', busy: saveState === 'saving' }}
-            disabled={saveState === 'saving'}
-            onPress={() => {
-              const next = phone.trim();
-              if (!next) {
-                setError('Enter a phone number.');
-                return;
-              }
-              if (savedTimer.current) clearTimeout(savedTimer.current);
-              setSaveState('saving');
-              setError(null);
-              saveScale.setValue(1);
-              return tenantApi
-                .updatePhone(next)
-                .then((saved) => {
-                  setProfile(saved);
-                  setPhone(saved.phone ?? next);
-                  setSaveState('saved');
-                  Animated.sequence([
-                    Animated.spring(saveScale, { toValue: 1.04, useNativeDriver: true, friction: 5 }),
-                    Animated.spring(saveScale, { toValue: 1, useNativeDriver: true, friction: 6 }),
-                  ]).start();
-                  savedTimer.current = setTimeout(() => setSaveState('idle'), 1600);
-                })
-                .catch((err) => {
-                  setSaveState('idle');
-                  setError(err instanceof Error ? err.message : 'Could not save the phone number');
-                });
-            }}
-            style={styles.saveBtn}
-          >
-            {saveState === 'saving' ? <ActivityIndicator color="#fff" /> : null}
-            {saveState === 'saved' ? <Ionicons name="checkmark-circle" size={18} color="#fff" /> : null}
-            <Text style={styles.saveText}>{saveState === 'saving' ? 'Saving' : saveState === 'saved' ? 'Saved' : 'Save'}</Text>
-          </Pressable>
-        </Animated.View>
+        <View style={styles.docRow}>
+          <Ionicons name="call-outline" size={22} color={colors.greenDark} />
+          <View style={styles.flex}>
+            <Text style={styles.muted}>Phone</Text>
+            <Text style={styles.title}>{phone || 'Not on this account'}</Text>
+          </View>
+        </View>
       </Card>
-      {profile?.personId ? (
-        <SoftNote icon={require('../../assets/slice2/privacy.png')}>
-          Person ID {profile.personId}. This stays the same if you update your phone.
-        </SoftNote>
-      ) : null}
+      <Button
+        label={selfManage ? 'Request a correction from your agent' : 'Request a correction from your account manager'}
+        tone="outline"
+        onPress={() => router.push('/flow/new-message?subject=Personal%20information%20correction')}
+      />
     </Screen>
   );
 }
@@ -480,7 +418,7 @@ export function NotificationSettingsScreen() {
       <FlowTitle title="Notifications preferences" />
       <Text style={styles.muted}>Choose how you receive routine tenancy updates.</Text>
       {error ? <Text style={styles.error}>{error}</Text> : null}
-      <Text style={styles.kicker}>ACTIVITY ALERTS</Text>
+      <Text style={styles.kicker}>Activity alerts</Text>
       <Card>
         {(Object.keys(NOTICE_TYPE_LABEL) as NoticeTypeId[]).map((id) => (
           <View key={id} style={styles.switchRow}>
@@ -497,9 +435,6 @@ export function NotificationSettingsScreen() {
           </View>
         ))}
       </Card>
-      <SoftNote icon={require('../../assets/slice2/privacy.png')}>
-        These choices stay on this phone. Turning one off hides that notice here. The task stays in the app.
-      </SoftNote>
     </Screen>
   );
 }
@@ -539,7 +474,7 @@ export function SecurityScreen() {
       if (message === BIOMETRIC_NOT_ENROLLED) {
         Alert.alert('Face ID or fingerprint', 'Set up Face ID or a fingerprint in Settings, then come back and turn this on.', [
           { text: 'Not now', style: 'cancel' },
-          { text: 'Open Settings', onPress: () => void openBiometricSettings() },
+          { text: 'Open settings', onPress: () => void openBiometricSettings() },
         ]);
         return;
       }
@@ -563,7 +498,7 @@ export function SecurityScreen() {
         </View>
       ) : null}
       {error ? <Text style={styles.error}>{error}</Text> : null}
-      <Text style={styles.kicker}>SIGN-IN & VERIFICATION</Text>
+      <Text style={styles.kicker}>Sign-in and verification</Text>
       <Card>
         <Pressable accessibilityRole="button" onPress={() => router.push('/flow/change-password')} style={styles.switchRow}>
           <Image source={require('../../assets/slice2/password.png')} style={styles.icon} />
@@ -574,7 +509,7 @@ export function SecurityScreen() {
           <Text style={styles.chevron}>›</Text>
         </Pressable>
       </Card>
-      <Text style={styles.kicker}>DEVICE & SESSIONS</Text>
+      <Text style={styles.kicker}>Device and sessions</Text>
       <Card>
         <View style={styles.switchRow}>
           <Pressable accessibilityRole="button" onPress={() => void setDeviceUnlock(!deviceLock)} style={styles.flexRow}>
@@ -600,9 +535,6 @@ export function SecurityScreen() {
           <Text style={styles.chevron}>›</Text>
         </Pressable>
       </Card>
-      <SoftNote icon={require('../../assets/slice2/info.png')}>
-        Biometric unlock applies to this device only and does not replace your account sign-in.
-      </SoftNote>
     </Screen>
   );
 }
@@ -736,10 +668,10 @@ function initials(name: string): string {
 }
 
 const INSPECTION_DOCUMENT_NAME: Record<string, string> = {
-  ROUTINE: 'Routine Inspection Report',
-  INGOING: 'Entry Condition Report',
-  OUTGOING: 'Outgoing Inspection Report',
-  OPEN: 'Open Inspection Report',
+  ROUTINE: 'Routine inspection report',
+  INGOING: 'Entry condition report',
+  OUTGOING: 'Outgoing inspection report',
+  OPEN: 'Open inspection report',
 };
 
 function documentsForProperty(documents: LiveDocument[], inspections: LiveInspection[], propertyId: string | null, address: string) {
@@ -838,13 +770,13 @@ function PropertyCard({
         </View>
         {item.place ? (
           <View style={styles.docRow}>
-            <Image source={require('../../assets/slice2/location.png')} style={styles.tiny} />
+            <Image source={require('../../assets/brand/property-location.png')} resizeMode="contain" style={styles.tiny} />
             <Text style={styles.muted}>{item.place}</Text>
           </View>
         ) : null}
         {period ? (
           <View style={styles.docRow}>
-            <Image source={require('../../assets/slice2/date.png')} style={styles.tiny} />
+            <Image source={require('../../assets/brand/property-calendar.png')} resizeMode="contain" style={styles.tiny} />
             <Text style={styles.muted}>{period}</Text>
           </View>
         ) : null}
@@ -886,17 +818,6 @@ const styles = StyleSheet.create({
   avatarText: { color: '#fff', fontWeight: '700' },
   split: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
   term: { flex: 1, alignItems: 'flex-end' },
-  saveBtn: {
-    minHeight: 48,
-    borderRadius: 24,
-    backgroundColor: colors.green,
-    alignItems: 'center',
-    justifyContent: 'center',
-    flexDirection: 'row',
-    gap: 8,
-    paddingHorizontal: 14,
-  },
-  saveText: { color: '#fff', fontWeight: '700', fontSize: 13 },
   switchRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10 },
   flexRow: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10 },
   chip: { color: colors.muted, backgroundColor: colors.soft, overflow: 'hidden', borderRadius: 999, paddingHorizontal: 8, paddingVertical: 3, fontSize: 12, fontWeight: '700' },

@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { AppState } from 'react-native';
 
 import { useAuth } from '@/src/auth/auth-context';
 import { ApiError } from '@/src/api/http';
@@ -176,7 +177,7 @@ const initialState: DemoState = {
   accountingKnown: false,
   propertyId: 'berry',
   activityFilter: 'All',
-  inboxFilter: 'All',
+  inboxFilter: 'Unread',
   inspectionConfirmed: false,
   renewalResponded: false,
   cleaning: null,
@@ -325,7 +326,7 @@ export function DemoProvider({ children }: { children: ReactNode }) {
   const { status } = useAuth();
   const [state, setState] = useState<DemoState>(initialState);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const refreshLock = useRef(false);
+  const refreshFlight = useRef<Promise<void> | null>(null);
   const readMarks = useRef(new Map<string, number>());
 
   const notify = useCallback((message: string) => {
@@ -340,27 +341,31 @@ export function DemoProvider({ children }: { children: ReactNode }) {
     setState((current) => ({ ...current, ...partial }));
   }, []);
 
-  const refreshAccount = useCallback(async () => {
-    if (refreshLock.current) return;
-    refreshLock.current = true;
-    setState((current) => ({ ...current, accountStatus: current.accountStatus === 'ready' ? 'ready' : 'loading', accountError: null }));
-    try {
-      const loaded = await loadAccount();
-      setState((current) => ({
-        ...current,
-        ...loaded,
-        threads: applyReadMarks(loaded.threads, readMarks.current),
-      }));
-    } catch (err) {
-      setState((current) => ({
-        ...current,
-        accountStatus: 'error',
-        accountError: failureMessage(err, 'Could not load your tenancy.'),
-      }));
-    } finally {
-      refreshLock.current = false;
-    }
-  }, []);
+  const refreshAccount = useCallback(() => {
+    if (status !== 'authed') return Promise.resolve();
+    if (refreshFlight.current) return refreshFlight.current;
+    const run = (async () => {
+      setState((current) => ({ ...current, accountStatus: current.accountStatus === 'ready' ? 'ready' : 'loading', accountError: null }));
+      try {
+        const loaded = await loadAccount();
+        setState((current) => ({
+          ...current,
+          ...loaded,
+          threads: applyReadMarks(loaded.threads, readMarks.current),
+        }));
+      } catch (err) {
+        setState((current) => ({
+          ...current,
+          accountStatus: 'error',
+          accountError: failureMessage(err, 'Could not load your tenancy.'),
+        }));
+      } finally {
+        refreshFlight.current = null;
+      }
+    })();
+    refreshFlight.current = run;
+    return run;
+  }, [status]);
 
   useEffect(() => {
     if (status !== 'authed') {
@@ -369,6 +374,15 @@ export function DemoProvider({ children }: { children: ReactNode }) {
     }
     void refreshAccount();
   }, [refreshAccount, status]);
+
+  useEffect(() => {
+    let last = AppState.currentState;
+    const sub = AppState.addEventListener('change', (next) => {
+      if (last != null && /inactive|background/.test(last) && next === 'active') void refreshAccount();
+      last = next;
+    });
+    return () => sub.remove();
+  }, [refreshAccount]);
 
   const api = useMemo<DemoApi>(() => {
     const scoped = scopeAccount(state);
@@ -486,8 +500,7 @@ export function DemoProvider({ children }: { children: ReactNode }) {
         }
         maintenanceSubmit = (async () => {
           try {
-            const urls: string[] = [];
-            for (const file of files) urls.push((await tenantApi.uploadMaintenancePhoto(file)).url);
+            const urls = await Promise.all(files.map(async (file) => (await tenantApi.uploadMaintenancePhoto(file)).url));
             const created = await tenantApi.createMaintenance({
               description: trimmed,
               urgent,
@@ -499,14 +512,48 @@ export function DemoProvider({ children }: { children: ReactNode }) {
               notify('This report was filed on a different property from the one you selected.');
             }
             const filed = state.tenancies.find((item) => item.propertyId === (created.propertyId || propertyId));
-            if (filed) patch({ selectedTenancyId: filed.id });
-            try {
-              await refreshAccount();
-            } catch {
-              // The ticket is already filed. A failed reload must not look like the report failed.
-            }
-            notify(`${created.orderNumber || created.id.slice(0, 8)} issued.`);
-            return created.id;
+            const filedId = created.id;
+            const local: LiveMaintenance = {
+              id: filedId,
+              propertyId: created.propertyId || propertyId,
+              address: filed?.address ?? '',
+              title: trimmed,
+              urgent,
+              tracking: created.orderNumber || filedId.slice(0, 8),
+              type: 'TENANT_REQUEST',
+              createdAt: new Date().toISOString(),
+              scheduledDate: null,
+              completedDate: null,
+              photos: urls,
+              video: '',
+              status: created.status || 'OPEN',
+              category: 'Repair',
+              scheduleApprovalPending: false,
+              scheduleProposedTimes: null,
+              completionApprovalPending: false,
+              responsibility: null,
+              responsibilityAckRequired: false,
+              responsibilityAckStatus: null,
+              questions: [],
+              buildingName: '',
+              strataPlan: '',
+              managerName: '',
+              managerPhone: '',
+              managerEmail: '',
+              strataName: '',
+              strataPhone: '',
+              strataEmail: '',
+              handymanName: '',
+              handymanPhone: '',
+              handymanEmail: '',
+            };
+            patch({
+              ...(filed ? { selectedTenancyId: filed.id } : {}),
+              maintenance: [local, ...state.maintenance.filter((item) => item.id !== filedId)],
+            });
+            void refreshAccount();
+            notify(`${created.orderNumber || filedId.slice(0, 8)} issued.`);
+            return filedId;
           } catch (err) {
             if (duplicateMaintenance(err)) {
               notify('Maintenance request already exists.');

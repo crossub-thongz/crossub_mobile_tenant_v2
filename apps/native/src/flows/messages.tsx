@@ -6,13 +6,13 @@ import {
   Keyboard,
   KeyboardAvoidingView,
   Linking,
+  Modal,
   Platform,
   Pressable,
   ScrollView,
   StyleSheet,
   Text,
   View,
-  type ImageSourcePropType,
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -23,7 +23,7 @@ import type { EvidenceFile } from '@/src/api/tenant';
 import { messageWhen, type Thread } from '@/src/demo/model';
 import { useDemo } from '@/src/demo/store';
 import { colors } from '@/src/theme';
-import { FlowTitle, PropertyChip, SoftNote } from '@/src/ui/flow-frame';
+import { FlowTitle, PropertyChip } from '@/src/ui/flow-frame';
 import { BackButton, Button, Card, Field, Input, Notice, Screen, Tag, taskTone } from '@/src/ui/ui';
 
 const CATEGORIES: Thread['category'][] = ['General', 'Maintenance', 'Inspection', 'Leasing'];
@@ -122,10 +122,10 @@ export function NewMessageScreen() {
   );
 }
 
-function enquiryStatus(unread: boolean, closed: boolean): 'Action Required' | 'In Progress' | 'Completed' {
+function enquiryStatus(unread: boolean, closed: boolean): 'Action required' | 'In progress' | 'Completed' {
   if (closed) return 'Completed';
-  if (unread) return 'Action Required';
-  return 'In Progress';
+  if (unread) return 'Action required';
+  return 'In progress';
 }
 
 export function ConversationScreen() {
@@ -214,7 +214,7 @@ export function ConversationScreen() {
               </View>
             </Card>
           ) : null}
-          {closed && history.length > 0 ? <Text style={styles.kicker}>CONVERSATION HISTORY</Text> : null}
+          {closed && history.length > 0 ? <Text style={styles.kicker}>Conversation history</Text> : null}
           {history.length === 0 && thread?.preview ? (
             <Bubble mine={false} text={thread.preview} meta={[demo.scenario.team, messageWhen(thread.lastAt)].filter(Boolean).join(' · ')} />
           ) : null}
@@ -327,92 +327,89 @@ export function NotificationsScreen() {
       });
     }, []),
   );
-  const [filter, setFilter] = useState<'All' | 'Unread' | string>('All');
-  const [menu, setMenu] = useState(false);
+  const [status, setStatus] = useState<'All' | 'Unread'>('All');
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [picked, setPicked] = useState<string[] | null>(null);
   const visible = notices.filter((item) => !hidden.has(item.type));
-  const unread = visible.filter((item) => !item.read);
   const types = [...new Set(visible.map((item) => item.type))];
-  const shown = visible.filter((item) => {
-    if (filter === 'All') return true;
-    if (filter === 'Unread') return !item.read;
-    return item.type === filter;
-  });
+  const chosen = (picked ?? types).filter((type) => types.includes(type));
+  const narrowed = chosen.length !== types.length;
+  const shown = visible.filter((item) => chosen.includes(item.type) && (status === 'All' || !item.read));
+  const hasUnread = visible.some((item) => !item.read);
+
+  function toggleType(type: string) {
+    setPicked((current) => {
+      const base = current ?? types;
+      return base.includes(type) ? base.filter((item) => item !== type) : [...base, type];
+    });
+  }
+
   return (
     <Screen>
       <BackButton />
       <FlowTitle title="Notifications" />
-      <View style={styles.filters}>
-        <FilterChip label={`All (${visible.length})`} on={filter === 'All'} onPress={() => setFilter('All')} />
-        <FilterChip label={`Unread (${unread.length})`} on={filter === 'Unread'} onPress={() => setFilter('Unread')} />
-        {types.map((type) => (
-          <FilterChip
-            key={type}
-            label={`${noticeLabel(type)} (${visible.filter((item) => item.type === type).length})`}
-            on={filter === type}
-            onPress={() => setFilter(type)}
-          />
-        ))}
-        <Pressable accessibilityRole="button" accessibilityLabel="More" onPress={() => setMenu((value) => !value)} style={styles.more}>
-          <Text style={styles.title}>···</Text>
+      <Text style={styles.muted}>Alerts when a message or email arrives.</Text>
+      <View style={styles.statusRow}>
+        <View style={styles.statusGroup}>
+          {(['All', 'Unread'] as const).map((item, index) => (
+            <View key={item} style={styles.statusSlot}>
+              {index === 1 ? <View style={styles.statusDivider} /> : null}
+              <Pressable accessibilityRole="button" onPress={() => setStatus(item)} style={[styles.statusPill, status === item && styles.statusPillOn]}>
+                <Text style={[styles.statusText, status === item && styles.statusTextOn]}>{item}</Text>
+              </Pressable>
+            </View>
+          ))}
+        </View>
+        <Pressable accessibilityRole="button" accessibilityLabel="Filter categories" onPress={() => setMenuOpen(true)} style={styles.filterBtn}>
+          <Ionicons name={narrowed ? 'options-outline' : 'options'} size={18} color={narrowed ? colors.ink : colors.greenDark} />
         </Pressable>
       </View>
-      {menu ? (
-        <Card>
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => {
-              setMenu(false);
-              markAllNoticesRead();
-            }}
-            style={styles.menuRow}
-          >
-            <Image source={require('../../assets/slice2/mark-read.png')} style={styles.menuIcon} />
-            <Text style={styles.title}>Mark all as read</Text>
-          </Pressable>
-        </Card>
+      {hasUnread ? (
+        <Pressable accessibilityRole="button" onPress={markAllNoticesRead}>
+          <Text style={styles.markRead}>Mark all as read</Text>
+        </Pressable>
       ) : null}
-      {shown.length === 0 ? <Notice>No notices.</Notice> : null}
+      {shown.length === 0 ? <Notice>{chosen.length === 0 ? 'Choose a category in the filter.' : status === 'Unread' ? 'No unread alerts.' : 'No alerts.'}</Notice> : null}
       {shown.map((item) => (
         <Card
           key={item.id}
+          style={styles.noticeCard}
           onPress={() => {
             if (!item.read) markNoticeRead(item.id);
             router.push(item.href);
           }}
         >
-          <View style={styles.noticeRow}>
-            <Image source={noticeIcon(item.type)} style={styles.menuIcon} />
-            <View style={styles.flex}>
-              <View style={styles.noticeHead}>
-                <Text style={styles.noticeTitle}>{item.title}</Text>
-                {item.createdAt ? <Text style={styles.when}>{ago(item.createdAt)}</Text> : null}
-              </View>
-              <Text style={styles.muted}>{item.body}</Text>
-            </View>
-            <Text style={styles.chevron}>›</Text>
+          <View style={styles.noticeHead}>
+            {item.read ? null : <View style={styles.unreadDot} />}
+            <Text numberOfLines={2} style={styles.noticeTitle}>{item.title}</Text>
+            {item.createdAt ? <Text style={styles.when}>{messageWhen(item.createdAt)}</Text> : null}
           </View>
+          {item.body ? (
+            <Text numberOfLines={2} style={styles.noticeBody}>{item.body}</Text>
+          ) : null}
+          <Tag label={noticeLabel(item.type)} tone="neutral" />
         </Card>
       ))}
+      <Modal visible={menuOpen} transparent animationType="fade" onRequestClose={() => setMenuOpen(false)}>
+        <View style={styles.backdrop}>
+          <Pressable accessibilityLabel="Close filter" style={StyleSheet.absoluteFill} onPress={() => setMenuOpen(false)} />
+          <View style={styles.sheet}>
+            <Text style={styles.sheetTitle}>Categories</Text>
+            {types.map((type) => {
+              const on = chosen.includes(type);
+              return (
+                <Pressable key={type} accessibilityRole="checkbox" accessibilityState={{ checked: on }} onPress={() => toggleType(type)} style={styles.checkRow}>
+                  <Ionicons name={on ? 'checkbox' : 'square-outline'} size={22} color={on ? colors.green : colors.muted} />
+                  <Text style={styles.checkLabel}>{noticeLabel(type)}</Text>
+                </Pressable>
+              );
+            })}
+            {types.length === 0 ? <Text style={styles.muted}>No alerts on this tenancy.</Text> : null}
+          </View>
+        </View>
+      </Modal>
     </Screen>
   );
-}
-
-function FilterChip({ label, on, onPress }: { label: string; on: boolean; onPress: () => void }) {
-  return (
-    <Pressable accessibilityRole="button" onPress={onPress} style={[styles.filter, on && styles.filterOn]}>
-      <Text style={[styles.filterText, on && styles.filterTextOn]}>{label}</Text>
-    </Pressable>
-  );
-}
-
-function ago(iso: string): string {
-  const then = new Date(iso).getTime();
-  if (Number.isNaN(then)) return '';
-  const minutes = Math.max(0, Math.round((Date.now() - then) / 60000));
-  if (minutes < 60) return `${minutes}m`;
-  const hours = Math.round(minutes / 60);
-  if (hours < 24) return `${hours}h`;
-  return `${Math.round(hours / 24)}d`;
 }
 
 function noticeLabel(type: string): string {
@@ -423,13 +420,6 @@ function noticeLabel(type: string): string {
   if (type === 'LEASE') return 'Lease';
   if (type === 'RENT_DUE' || type === 'RENT_RECEIVED') return 'Rent';
   return type.replaceAll('_', ' ');
-}
-
-function noticeIcon(type: string): ImageSourcePropType {
-  if (type === 'MAINTENANCE') return require('../../assets/slice2/maint.png');
-  if (type === 'INSPECTION') return require('../../assets/slice2/inspection.png');
-  if (type === 'LEASE') return require('../../assets/slice2/bond.png');
-  return require('../../assets/slice2/scheduled.png');
 }
 
 function Bubble({
@@ -520,17 +510,34 @@ const styles = StyleSheet.create({
   teamIcon: { width: 22, height: 22 },
   flex: { flex: 1, minWidth: 0 },
   center: { color: colors.ink, textAlign: 'center', fontSize: 14 },
-  filters: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, alignItems: 'center' },
-  filter: { borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line },
-  filterOn: { backgroundColor: colors.green, borderColor: colors.green },
-  filterText: { color: colors.ink, fontSize: 12, fontWeight: '700' },
-  filterTextOn: { color: '#fff' },
-  more: { marginLeft: 'auto', padding: 6 },
-  menuRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  menuIcon: { width: 22, height: 22 },
-  noticeRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
-  noticeHead: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
-  noticeTitle: { flex: 1, flexShrink: 1, color: colors.ink, fontSize: 15, fontWeight: '700' },
-  when: { flexShrink: 0, color: colors.muted, fontSize: 12, lineHeight: 18 },
-  chevron: { color: colors.muted, fontSize: 20 },
+  statusRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  statusGroup: { flex: 1, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 },
+  statusSlot: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  statusDivider: { width: 1, height: 18, backgroundColor: colors.line },
+  statusPill: { borderWidth: 1, borderColor: colors.line, backgroundColor: colors.card, borderRadius: 30, paddingHorizontal: 12, paddingVertical: 8 },
+  statusPillOn: { backgroundColor: colors.green, borderColor: colors.green },
+  statusText: { color: '#78857b', fontSize: 12, fontWeight: '600' },
+  statusTextOn: { color: '#fff' },
+  filterBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: colors.line,
+    backgroundColor: colors.card,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  markRead: { color: colors.green, fontSize: 13, fontWeight: '700' },
+  noticeCard: { padding: 13, gap: 8 },
+  unreadDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.danger, marginTop: 4 },
+  noticeHead: { flexDirection: 'row', alignItems: 'flex-start', gap: 6 },
+  noticeTitle: { flex: 1, flexShrink: 1, color: colors.ink, fontSize: 15, fontWeight: '700', lineHeight: 16 },
+  noticeBody: { color: colors.muted, fontSize: 12, lineHeight: 14 },
+  when: { flexShrink: 0, color: colors.muted, fontSize: 12, lineHeight: 16 },
+  backdrop: { flex: 1, backgroundColor: 'rgba(6, 64, 99, 0.35)', justifyContent: 'flex-start', paddingTop: 120, paddingHorizontal: 20 },
+  sheet: { backgroundColor: '#fff', borderRadius: 18, padding: 16, gap: 4 },
+  sheetTitle: { color: colors.ink, fontSize: 16, fontWeight: '700', marginBottom: 8 },
+  checkRow: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44 },
+  checkLabel: { color: colors.ink, fontSize: 15, fontWeight: '600' },
 });

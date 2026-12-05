@@ -60,15 +60,17 @@ export default function PaymentsScreen() {
             Rent is paid to {arrears.paidToLabel}. {arrears.periods} {arrears.unit}
             {arrears.periods === 1 ? ' is' : 's are'} past that date.
           </Text>
-          <Text style={styles.arrearsAmount}>Outstanding {money(arrears.outstanding)}</Text>
+          <Text style={styles.arrearsAmount}>Counted from the paid-to date: {money(arrears.outstanding)}</Text>
         </View>
       ) : null}
       {amountDue != null ? (
         <Card>
-          <Text style={styles.kicker}>PAY RENT</Text>
+          <Text style={styles.kicker}>Pay rent</Text>
           <Text style={styles.amount}>{money(amountDue)}</Text>
           <Text style={styles.muted}>
-            {arrears ? 'Outstanding amount due' : `Suggested payment — one ${cycleUnit(cycle)} at the current rent`}
+            {arrears
+              ? 'Counted from the paid-to date and the rent on the lease. The ledger does not post this figure.'
+              : `Suggested payment — one ${cycleUnit(cycle)} at the current rent`}
           </Text>
           <Text style={styles.muted}>Reference: {paymentReference}</Text>
         </Card>
@@ -103,7 +105,7 @@ export default function PaymentsScreen() {
 
       {current && propertyUuid ? (
         <Card>
-          <Text style={styles.kicker}>I'VE PAID</Text>
+          <Text style={styles.kicker}>I've paid</Text>
           <Text style={styles.title}>Tell accounting which payment you made</Text>
           <Text style={styles.muted}>Choose the type, then a photo of the receipt or transfer.</Text>
           <View style={styles.pills}>

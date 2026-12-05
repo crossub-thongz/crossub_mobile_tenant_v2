@@ -51,6 +51,9 @@ export type LiveMaintenance = {
   strataName: string;
   strataPhone: string;
   strataEmail: string;
+  handymanName: string;
+  handymanPhone: string;
+  handymanEmail: string;
 };
 
 export type LiveLedgerRow = { id: string; propertyId: string | null; when: string; amount: number | null; detail: string; type: string; direction: string };
@@ -252,16 +255,16 @@ export function inspectionPath(type: string, id: string, selfInspectionId?: stri
   if (type === INSPECTION_KIND.OUTGOING) return '/flow/final';
   if (type === INSPECTION_KIND.OPEN) return '/flow/open-inspection';
   if (type === INSPECTION_KIND.ROUTINE && selfInspectionId && id === selfInspectionId) {
-    return `/flow/self-inspection?id=${encodeURIComponent(id)}`;
+    return `/flow/self-inspection?record=${encodeURIComponent(id)}`;
   }
-  return `/flow/inspection?id=${encodeURIComponent(id)}`;
+  return `/flow/inspection?record=${encodeURIComponent(id)}`;
 }
 
 function recordId(href: string): string | null {
   return href.match(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i)?.[0] ?? null;
 }
 
-function noticeHref(href: string, type: string): string {
+export function noticeHref(href: string, type: string): string {
   const raw = href.trim();
   const path = `${raw} ${type}`.toLowerCase();
   const id = recordId(raw);
@@ -274,7 +277,7 @@ function noticeHref(href: string, type: string): string {
   if (path.includes('ingoing')) return '/flow/entry';
   if (path.includes('outgoing')) return '/flow/final';
   if (path.includes('self-inspection') || path.includes('self_inspection')) return '/flow/self-inspection';
-  if (path.includes('routine')) return id ? `/flow/inspection?id=${id}` : '/flow/inspection';
+  if (path.includes('routine')) return id ? `/flow/inspection?record=${id}` : '/flow/inspection';
   if (path.includes('inspection')) return '/flow/inspections';
   if (path.includes('vacat') || path.includes('terminat')) return '/termination';
   if (path.includes('onboarding')) return '/onboarding';
@@ -360,6 +363,9 @@ function mapMaintenance(item: MaintenanceDto): LiveMaintenance {
     strataName: strata.name,
     strataPhone: strata.phone,
     strataEmail: strata.email,
+    handymanName: item.handyman?.name?.trim() ?? '',
+    handymanPhone: item.handyman?.phone?.trim() ?? '',
+    handymanEmail: item.handyman?.email?.trim() ?? '',
   };
 }
 
@@ -448,7 +454,7 @@ function mapRoutineInspection(item: RoutineInspectionDto): LiveInspection {
     id: item.id,
     propertyId: item.propertyId,
     type: INSPECTION_KIND.ROUTINE,
-    title: item.flow === ROUTINE_FLOW.SELF ? 'Self Inspection' : 'Routine Inspection',
+    title: item.flow === ROUTINE_FLOW.SELF ? 'Self inspection' : 'Routine inspection',
     when: dateLabel(item.scheduledAt),
     scheduledAt: item.scheduledAt,
     status: item.status,
@@ -666,6 +672,8 @@ export async function loadAccount(): Promise<LoadedAccount> {
     if (step.id in steps) steps[step.id as OnboardingStepId] = onboardingStatus(step.status);
     if (typeof step.amount === 'number') onboardingAmounts[step.id as OnboardingStepId] = step.amount;
   }
+  const checklistStepIds = (onboarding.value?.steps ?? []).map((step) => step.id).filter(isOnboardingStep);
+  const checklistDone = checklistStepIds.length > 0 && checklistStepIds.every((id) => steps[id] === 'completed');
   const routineList = Array.isArray(routines.value) ? routines.value : [];
   const routineNeedingAction = routineList.find((item) => item.tenantActionRequired) ?? null;
   const key = onboarding.value?.keyCollection;
@@ -817,9 +825,9 @@ export async function loadAccount(): Promise<LoadedAccount> {
       tenancy?.nextRoutineInspectionAt ??
       null,
     nextRentReviewAt: tenancy?.nextRentReviewAt ?? null,
-    onboardingActive: Boolean(onboarding.value?.steps?.length) && onboarding.value?.onboardingComplete !== true,
-    onboardingComplete: onboarding.value?.onboardingComplete === true || Boolean(onboarding.error?.toLowerCase().includes('complete')),
-    onboardingStepIds: (onboarding.value?.steps ?? []).map((step) => step.id).filter(isOnboardingStep),
+    onboardingActive: checklistStepIds.length > 0 && !checklistDone,
+    onboardingComplete: checklistDone,
+    onboardingStepIds: checklistStepIds,
     tenantName,
   };
 }

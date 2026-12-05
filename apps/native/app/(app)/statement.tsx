@@ -4,7 +4,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { money } from '@/src/demo/model';
 import { useDemo } from '@/src/demo/store';
 import { colors } from '@/src/theme';
-import { FlowTitle, PropertyChip, SoftNote } from '@/src/ui/flow-frame';
+import { FlowTitle, PropertyChip } from '@/src/ui/flow-frame';
 import { BackButton, Button, Card, Notice, Screen } from '@/src/ui/ui';
 
 export default function StatementScreen() {
@@ -48,7 +48,6 @@ export default function StatementScreen() {
           </Card>
           <Button label="Download" onPress={() => notify('The PDF is issued by Crossub Accounting. It is not stored in the app yet.')} />
           <Button label="Question this statement" tone="outline" onPress={() => router.push('/flow/new-message?subject=Final%20statement')} />
-          <SoftNote>Questioning a statement sends an enquiry to your property manager.</SoftNote>
         </>
       )}
     </Screen>

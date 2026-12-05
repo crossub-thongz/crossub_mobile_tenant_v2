@@ -22,7 +22,7 @@ export default function ListingsScreen() {
     <Screen>
       <View style={styles.top}>
         <View style={styles.grow}>
-          <Text style={styles.kicker}>CROSSUB RENTALS</Text>
+          <Text style={styles.kicker}>CROSSUB rentals</Text>
           <Text style={styles.title}>Browse listings</Text>
         </View>
         <Pressable accessibilityRole="button" onPress={() => router.dismissTo(status === 'authed' ? '/' : '/login')}>

@@ -3,7 +3,7 @@ import { formatDisplayDate, formatDisplayTime } from '@/src/api/dates';
 export type ScenarioId = 'crossub' | 'agent-trust' | 'self-accounting';
 export type PropertyId = 'berry' | 'halifax';
 export type ActivityFilter = 'All' | 'Upcoming' | 'Completed';
-export type InboxFilter = 'All' | 'Unread' | 'Maintenance' | 'Inspection' | 'Leasing' | 'General';
+export type InboxFilter = 'All' | 'Unread';
 export type KeyMode = 'Crossub Booking' | 'Agent Record Only' | 'Agent Booking';
 export type CleaningChoice = 'Crossub Cleaning' | "Agent's Cleaner" | 'Tenant Arranged';
 export type FindingResponse = 'Accept' | 'Dispute';

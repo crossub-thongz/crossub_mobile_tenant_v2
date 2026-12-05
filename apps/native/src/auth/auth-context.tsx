@@ -3,6 +3,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import { loadStoredUser } from '@/src/auth/session';
 import { loginWithPassword, logoutRequest } from '@/src/api/auth';
 import type { AuthUser } from '@/src/auth/types';
+import { unregisterTenantPush } from '@/src/push/register-push';
 
 type Status = 'loading' | 'authed' | 'guest';
 
@@ -38,6 +39,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const logout = useCallback(async () => {
+    await unregisterTenantPush().catch(() => undefined);
     await logoutRequest();
     setUser(null);
     setStatus('guest');

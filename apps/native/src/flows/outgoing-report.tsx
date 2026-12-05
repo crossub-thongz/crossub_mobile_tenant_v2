@@ -84,7 +84,7 @@ export function FinalScreen() {
     <Screen>
       <BackButton />
       <FlowTitle
-        title="Final Inspection"
+        title="Final inspection"
         badge={waiting ? 'Awaiting confirmation' : report?.status === 'confirmed' ? 'Confirmed' : undefined}
         tone={report?.status === 'confirmed' ? 'green' : 'amber'}
       />

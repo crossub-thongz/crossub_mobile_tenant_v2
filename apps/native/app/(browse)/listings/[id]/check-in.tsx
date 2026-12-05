@@ -51,7 +51,7 @@ export default function CheckInScreen() {
     return (
       <Screen>
         <BackButton fallback="/listings" />
-        <Text style={styles.kicker}>CHECK-IN COMPLETE</Text>
+        <Text style={styles.kicker}>Check-in complete</Text>
         <Text style={styles.title}>{property.address}</Text>
         <Text style={styles.body}>Your attendance has been recorded. The agent will see your details on the open inspection report.</Text>
         <Text style={styles.body}>
@@ -68,7 +68,7 @@ export default function CheckInScreen() {
   return (
     <Screen>
       <BackButton fallback={back} />
-      <Text style={styles.kicker}>OPEN INSPECTION</Text>
+      <Text style={styles.kicker}>Open inspection</Text>
       <Text style={styles.title}>{property.address}</Text>
       <Text style={styles.body}>Register your attendance at this open inspection.</Text>
       <Field label="Full name">

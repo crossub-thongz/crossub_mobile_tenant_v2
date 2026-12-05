@@ -4,14 +4,14 @@ import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { money } from '@/src/demo/model';
 import { useDemo } from '@/src/demo/store';
 import { colors } from '@/src/theme';
-import { FlowTitle, PropertyChip, SoftNote } from '@/src/ui/flow-frame';
+import { FlowTitle, PropertyChip } from '@/src/ui/flow-frame';
 import { BackButton, Card, Screen, Tag, taskTone } from '@/src/ui/ui';
 
 const TASK = {
-  pending: 'Action Required',
+  pending: 'Action required',
   accepted: 'Completed',
-  countered: 'In Progress',
-  vacating: 'In Progress',
+  countered: 'In progress',
+  vacating: 'In progress',
 } as const;
 
 export default function RentReviewListScreen() {
@@ -28,7 +28,7 @@ export default function RentReviewListScreen() {
       {rentReview ? (
         <Card>
           <View style={styles.badgeRow}>
-            <Text style={styles.kicker}>NEW WEEKLY RENT</Text>
+            <Text style={styles.kicker}>NEW Weekly rent</Text>
             <Tag label={TASK[rentReviewStatus]} tone={taskTone(TASK[rentReviewStatus])} />
           </View>
           <Text style={styles.amount}>{money(rentReview.proposedRent)}<Text style={styles.per}> /week</Text></Text>
@@ -47,9 +47,6 @@ export default function RentReviewListScreen() {
           <Text style={styles.body}>No rent review is open on this tenancy.</Text>
         </Card>
       )}
-      {rentReviewStatus === 'accepted' ? (
-        <SoftNote>Accepted rent changes take effect on the date shown above. Contact your manager if you have questions.</SoftNote>
-      ) : null}
     </Screen>
   );
 }

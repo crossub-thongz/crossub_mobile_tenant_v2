@@ -39,7 +39,7 @@ export function PropertyChip({ address, locked = false, switchable = false }: { 
     <>
       <Image source={propertyIcon} style={styles.propertyIcon} />
       <View style={styles.grow}>
-        <Text style={[styles.kicker, canSwitch && styles.kickerSwitch]}>{canSwitch ? 'Switch property' : 'Current Property'}</Text>
+        <Text style={[styles.kicker, canSwitch && styles.kickerSwitch]}>{canSwitch ? 'Switch property' : 'Current property'}</Text>
         <Text style={styles.address} numberOfLines={2}>{address || property.title || 'No property selected'}</Text>
       </View>
       {canSwitch ? (

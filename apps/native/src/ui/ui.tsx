@@ -1,7 +1,8 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useRouter, type Href } from 'expo-router';
-import { createContext, forwardRef, useContext, useLayoutEffect, useMemo, useRef, useState, type ComponentRef, type ReactNode } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-native';
+import { createContext, forwardRef, useContext, useLayoutEffect, useMemo, useRef, useState, type ComponentRef, type ReactNode, type RefObject } from 'react';
+import { KeyboardAvoidingView, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View, type StyleProp, type TextInputProps, type ViewStyle } from 'react-native';
+import { ScrollView as GestureScrollView, type GestureType } from 'react-native-gesture-handler';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useDemo } from '@/src/demo/store';
@@ -9,41 +10,108 @@ import { colors } from '@/src/theme';
 import { AppMenuButton } from '@/src/ui/app-menu';
 
 const BackBarContext = createContext<((fallback: Href | null) => void) | null>(null);
+export const TabSwipeContext = createContext<RefObject<GestureType | undefined> | null>(null);
+const TabHeaderContext = createContext<((header: { kicker: string; title: string } | null) => void) | null>(null);
 
-export function Screen({ children, tab = false, background, footer }: { children: ReactNode; tab?: boolean; background?: string; footer?: ReactNode }) {
+export function Screen({
+  children,
+  tab = false,
+  background,
+  footer,
+  avoidKeyboard = false,
+}: {
+  children: ReactNode;
+  tab?: boolean;
+  background?: string;
+  footer?: ReactNode;
+  avoidKeyboard?: boolean;
+}) {
   const insets = useSafeAreaInsets();
+  const { refreshAccount, accountStatus } = useDemo();
+  const [pulling, setPulling] = useState(false);
   const [back, setBack] = useState<Href | null>(null);
+  const [tabHeader, setTabHeader] = useState<{ kicker: string; title: string } | null>(null);
+  const refreshControl =
+    accountStatus === 'idle' ? undefined : (
+      <RefreshControl
+        refreshing={pulling}
+        tintColor={colors.green}
+        onRefresh={() => {
+          setPulling(true);
+          void refreshAccount().finally(() => setPulling(false));
+        }}
+      />
+    );
   const claim = useMemo(() => (fallback: Href | null) => setBack(fallback), []);
+  const swipe = useContext(TabSwipeContext);
+  const claimHeader = useMemo(() => (header: { kicker: string; title: string } | null) => setTabHeader(header), []);
+  const frame = (
+        <SafeAreaView style={[styles.safe, background ? { backgroundColor: background } : null]} edges={tab ? ['top'] : ['top', 'bottom']}>
+          {back != null ? (
+            <View style={styles.backBar}>
+              <BackButton fallback={back} pinned />
+            </View>
+          ) : null}
+          {tabHeader ? (
+            <View style={styles.headerBar}>
+              <TabHeaderView kicker={tabHeader.kicker} title={tabHeader.title} pinned />
+            </View>
+          ) : null}
+          {tab ? (
+            <GestureScrollView
+              style={styles.fill}
+              directionalLockEnabled
+              nestedScrollEnabled
+              {...(swipe ? { waitFor: swipe } : {})}
+              contentContainerStyle={[
+                styles.scroll,
+                back != null && styles.scrollWithBack,
+                tabHeader != null && styles.scrollWithHeader,
+                { paddingBottom: footer ? 16 : 125 + Math.max(insets.bottom, 10) },
+              ]}
+              keyboardShouldPersistTaps="handled"
+              refreshControl={refreshControl}
+            >
+              {children}
+            </GestureScrollView>
+          ) : (
+            <ScrollView
+              style={styles.fill}
+              contentContainerStyle={[
+                styles.scroll,
+                back != null && styles.scrollWithBack,
+                tabHeader != null && styles.scrollWithHeader,
+                { paddingBottom: footer ? 16 : 24 + Math.max(insets.bottom, 12) },
+              ]}
+              keyboardShouldPersistTaps="handled"
+              refreshControl={refreshControl}
+            >
+              {children}
+            </ScrollView>
+          )}
+          {footer ? <View style={styles.footer}>{footer}</View> : null}
+        </SafeAreaView>
+  );
   return (
     <BackBarContext.Provider value={claim}>
-      <SafeAreaView style={[styles.safe, background ? { backgroundColor: background } : null]} edges={tab ? ['top'] : ['top', 'bottom']}>
-        {back != null ? (
-          <View style={styles.backBar}>
-            <BackButton fallback={back} pinned />
-          </View>
-        ) : null}
-        <ScrollView
-          style={styles.fill}
-          contentContainerStyle={[
-            styles.scroll,
-            back != null && styles.scrollWithBack,
-            { paddingBottom: footer ? 16 : tab ? 125 + Math.max(insets.bottom, 10) : 24 + Math.max(insets.bottom, 12) },
-          ]}
-          keyboardShouldPersistTaps="handled"
-        >
-          {children}
-        </ScrollView>
-        {footer ? <View style={styles.footer}>{footer}</View> : null}
-      </SafeAreaView>
+      <TabHeaderContext.Provider value={claimHeader}>
+        {avoidKeyboard ? (
+          <KeyboardAvoidingView style={styles.fill} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+            {frame}
+          </KeyboardAvoidingView>
+        ) : (
+          frame
+        )}
+      </TabHeaderContext.Provider>
     </BackBarContext.Provider>
   );
 }
 
-export function TabHeader({ kicker, title }: { kicker: string; title: string }) {
+function TabHeaderView({ kicker, title, pinned = false }: { kicker: string; title: string; pinned?: boolean }) {
   const router = useRouter();
   const unreadNotices = useDemo().notices.some((item) => !item.read);
   return (
-    <View style={styles.top}>
+    <View style={[styles.top, pinned && styles.topPinned]}>
       <View style={styles.grow}>
         {kicker ? <Text style={styles.kicker}>{kicker}</Text> : null}
         <Text style={styles.h1}>{title}</Text>
@@ -62,6 +130,17 @@ export function TabHeader({ kicker, title }: { kicker: string; title: string }) 
       </View>
     </View>
   );
+}
+
+export function TabHeader({ kicker, title }: { kicker: string; title: string }) {
+  const claim = useContext(TabHeaderContext);
+  useLayoutEffect(() => {
+    if (!claim) return;
+    claim({ kicker, title });
+    return () => claim(null);
+  }, [claim, kicker, title]);
+  if (claim) return null;
+  return <TabHeaderView kicker={kicker} title={title} />;
 }
 
 export function BackButton({ fallback = '/', pinned = false }: { fallback?: Href; pinned?: boolean }) {
@@ -85,10 +164,21 @@ export function BackButton({ fallback = '/', pinned = false }: { fallback?: Href
   );
 }
 
-export function Card({ children, soft = false, onPress }: { children: ReactNode; soft?: boolean; onPress?: () => void }) {
-  if (!onPress) return <View style={[styles.card, soft && styles.soft]}>{children}</View>;
+export function Card({
+  children,
+  soft = false,
+  onPress,
+  style,
+}: {
+  children: ReactNode;
+  soft?: boolean;
+  onPress?: () => void;
+  style?: StyleProp<ViewStyle>;
+}) {
+  const cardStyle = [styles.card, soft && styles.soft, style];
+  if (!onPress) return <View style={cardStyle}>{children}</View>;
   return (
-    <Pressable accessibilityRole="button" onPress={onPress} style={[styles.card, soft && styles.soft]}>
+    <Pressable accessibilityRole="button" onPress={onPress} style={cardStyle}>
       {children}
     </Pressable>
   );
@@ -140,8 +230,8 @@ export function RowItem({
 }
 
 export function taskTone(label: string): 'neutral' | 'green' | 'amber' | 'red' {
-  if (label === 'Action Required') return 'red';
-  if (label === 'In Progress') return 'amber';
+  if (label === 'Action required') return 'red';
+  if (label === 'In progress') return 'amber';
   if (label === 'Completed') return 'green';
   return 'neutral';
 }
@@ -296,9 +386,12 @@ const styles = StyleSheet.create({
   fill: { flex: 1 },
   footer: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 8, backgroundColor: colors.bg },
   backBar: { paddingHorizontal: 20, paddingTop: 16, paddingBottom: 4, backgroundColor: colors.bg },
+  headerBar: { paddingHorizontal: 20, paddingTop: 16, paddingBottom: 4, backgroundColor: colors.bg },
   scroll: { padding: 20, gap: 12 },
   scrollWithBack: { paddingTop: 8 },
+  scrollWithHeader: { paddingTop: 8 },
   top: { flexDirection: 'row', alignItems: 'center', marginBottom: 8 },
+  topPinned: { marginBottom: 0 },
   headerTools: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   grow: { flex: 1, minWidth: 0 },
   kicker: { color: colors.green, fontSize: 11, fontWeight: '700', letterSpacing: 1.4 },

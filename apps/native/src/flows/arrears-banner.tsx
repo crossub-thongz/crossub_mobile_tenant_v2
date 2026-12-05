@@ -28,7 +28,7 @@ export function ArrearsBanner() {
         Rent is paid to {arrears.paidToLabel}. {arrears.periods} {arrears.unit}
         {arrears.periods === 1 ? ' is' : 's are'} past that date.
       </Text>
-      <Text style={styles.amount}>Outstanding {money(arrears.outstanding)}</Text>
+      <Text style={styles.amount}>Counted from the paid-to date: {money(arrears.outstanding)}</Text>
       <Text style={styles.link}>Pay rent now</Text>
     </Pressable>
   );

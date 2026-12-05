@@ -69,9 +69,8 @@ async function shareFile(fileName: string, bytes: Uint8Array, mimeType: string):
   });
 }
 
-/** Download a PDF from the tenant API with the mobile bearer token, then open the share sheet. */
-export async function downloadAuthedPdf(path: string, fileName: string): Promise<void> {
-  const res = await apiFetch(path, { headers: { Accept: 'application/pdf,application/octet-stream,*/*' } });
+async function readDownload(path: string, accept: string): Promise<{ bytes: Uint8Array; mimeType: string }> {
+  const res = await apiFetch(path, { headers: { Accept: accept } });
   if (!res.ok) {
     let message = `Could not download this file (${res.status})`;
     try {
@@ -85,7 +84,19 @@ export async function downloadAuthedPdf(path: string, fileName: string): Promise
   }
   const bytes = new Uint8Array(await res.arrayBuffer());
   if (bytes.length === 0) throw new Error('The file was empty.');
+  const mimeType = res.headers.get('content-type')?.split(';')[0]?.trim() || 'application/octet-stream';
+  return { bytes, mimeType };
+}
+
+/** Download a PDF from the tenant API with the mobile bearer token, then open the share sheet. */
+export async function downloadAuthedPdf(path: string, fileName: string): Promise<void> {
+  const { bytes } = await readDownload(path, 'application/pdf,application/octet-stream,*/*');
   await shareFile(fileName, bytes, 'application/pdf');
+}
+
+/** Download a signed-in file without opening the share sheet. */
+export async function fetchAuthedBytes(path: string): Promise<{ bytes: Uint8Array; mimeType: string }> {
+  return readDownload(path, '*/*');
 }
 
 export async function sharePdf(fileName: string, bytes: Uint8Array): Promise<void> {

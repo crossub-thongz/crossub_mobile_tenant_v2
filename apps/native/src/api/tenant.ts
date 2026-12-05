@@ -1,4 +1,5 @@
 import type { components } from '@crossub-thongz/api-contract';
+import * as FileSystem from 'expo-file-system/legacy';
 
 import { crossub, unwrap } from '@/src/api/client';
 import { collectPages } from '@/src/api/http';
@@ -10,7 +11,7 @@ export type EvidenceFile = {
   mimeType: string;
   contentBase64: string;
   sizeBytes?: number;
-  /** Local file URI used only to draw a thumbnail. The upload still sends contentBase64. */
+  /** Local file URI. Direct uploads send this file; the base64 copy is the fallback. */
   previewUri?: string;
 };
 
@@ -84,6 +85,7 @@ export type MaintenanceDto = {
   strataPlanNumber?: string | null;
   buildingManager?: ContactDto;
   strataContact?: ContactDto;
+  handyman?: ContactDto;
   scheduleApprovalPending?: boolean;
   scheduleProposedTimes?: string | null;
   completionApprovalPending?: boolean;
@@ -258,6 +260,45 @@ function fileBody(file: EvidenceFile) {
   };
 }
 
+function photoMeta(file: EvidenceFile) {
+  return {
+    fileName: file.fileName,
+    mimeType: file.mimeType,
+    sizeBytes: file.sizeBytes ?? Math.ceil((file.contentBase64.length * 3) / 4),
+  };
+}
+
+/** Put the local file straight to storage. Falls back to the base64 API upload. */
+async function uploadRepairPhoto(file: EvidenceFile): Promise<{ url: string }> {
+  const meta = photoMeta(file);
+  const localUri = file.previewUri?.startsWith('file:') ? file.previewUri : '';
+  if (localUri) {
+    try {
+      const session = await unwrap(
+        crossub.POST('/tenant/maintenance-requests/photos/upload-session', { body: meta }),
+      );
+      if (session.mode === 'direct') {
+        const put = await FileSystem.uploadAsync(session.uploadUrl, localUri, {
+          httpMethod: 'PUT',
+          uploadType: FileSystem.FileSystemUploadType.BINARY_CONTENT,
+          headers: { 'Content-Type': file.mimeType },
+        });
+        if (put.status < 200 || put.status >= 300) {
+          throw new Error(`Direct upload failed (${put.status})`);
+        }
+        return unwrap(
+          crossub.POST('/tenant/maintenance-requests/photos/upload-complete', {
+            body: { storageKey: session.storageKey, ...meta },
+          }),
+        );
+      }
+    } catch {
+      // Staging without a direct upload, or a rejected PUT, still accepts the base64 body.
+    }
+  }
+  return unwrap(crossub.POST('/tenant/maintenance-requests/photos/upload', { body: fileBody(file) }));
+}
+
 function pages<T>(load: (page: number, pageSize: number) => Promise<Page<T>>): Promise<T[]> {
   return collectPages(load);
 }
@@ -287,6 +328,12 @@ export const tenantApi = {
   household: () => unwrap(crossub.GET('/tenant/household')),
 
   profile: () => unwrap(crossub.GET('/me')),
+
+  registerDeviceToken: (token: string, platform: 'IOS' | 'ANDROID') =>
+    unwrap(crossub.POST('/me/device-tokens', { body: { token, platform } })),
+
+  unregisterDeviceToken: (token: string) =>
+    unwrap(crossub.DELETE('/me/device-tokens', { body: { token } })),
 
   updatePhone: (phone: string) => unwrap(crossub.PATCH('/me', { body: { phone } })),
 
@@ -414,8 +461,7 @@ export const tenantApi = {
     ),
   welcome: () => unwrap(crossub.GET('/tenant/onboarding/welcome')),
 
-  uploadMaintenancePhoto: (file: EvidenceFile) =>
-    unwrap(crossub.POST('/tenant/maintenance-requests/photos/upload', { body: fileBody(file) })),
+  uploadMaintenancePhoto: (file: EvidenceFile) => uploadRepairPhoto(file),
 
   createMaintenance: (body: {
     description: string;

@@ -9,8 +9,6 @@ const ink = '#020617';
 const muted = '#334155';
 const line = '#e2e8f0';
 const ITEMS: { label: string; href: Href }[] = [
-  { label: 'Browse listings', href: '/listings' },
-  { label: 'Applications', href: '/applications' },
   { label: 'Onboarding', href: '/onboarding' },
   { label: 'Lease renewal', href: '/flow/renewal' },
   { label: 'App tutorial', href: '/help/tutorial' },
@@ -75,7 +73,7 @@ const styles = StyleSheet.create({
   backdrop: { flex: 1, backgroundColor: 'rgba(2,6,23,0.35)', justifyContent: 'flex-start' },
   panel: { backgroundColor: '#fff', borderBottomWidth: 1, borderBottomColor: line, maxHeight: '70%' },
   panelHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, paddingBottom: 8 },
-  kicker: { color: muted, fontSize: 12, fontWeight: '700', letterSpacing: 1.1, textTransform: 'uppercase' },
+  kicker: { color: muted, fontSize: 12, fontWeight: '700', letterSpacing: 1.1 },
   close: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
   list: { paddingHorizontal: 12, paddingBottom: 12 },
   item: { borderRadius: 12, paddingHorizontal: 12, paddingVertical: 12 },

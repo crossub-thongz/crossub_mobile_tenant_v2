@@ -41,7 +41,7 @@ export default function OnboardingStepScreen() {
       <View style={styles.titleRow}>
         <Text style={styles.title}>{item.title}</Text>
         <Tag
-          label={status === 'completed' ? 'Completed' : status === 'uploaded' ? 'In Progress' : 'Action Required'}
+          label={status === 'completed' ? 'Completed' : status === 'uploaded' ? 'In progress' : 'Action required'}
           tone={status === 'completed' ? 'green' : status === 'uploaded' ? 'amber' : 'red'}
         />
       </View>

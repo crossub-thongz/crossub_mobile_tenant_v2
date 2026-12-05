@@ -10,7 +10,7 @@ import { messagePath } from '@/src/flows/messages';
 import { money } from '@/src/demo/model';
 import { useDemo } from '@/src/demo/store';
 import { colors } from '@/src/theme';
-import { FlowTitle, PropertyChip, SoftNote } from '@/src/ui/flow-frame';
+import { FlowTitle, PropertyChip } from '@/src/ui/flow-frame';
 import { BackButton, Button, Card, Notice, Screen } from '@/src/ui/ui';
 
 export function LedgerScreen() {
@@ -23,15 +23,12 @@ export function LedgerScreen() {
   return (
     <Screen>
       <BackButton />
-      <FlowTitle title="Rent Ledger" badge={paidUp ? 'Paid up' : 'Amount due'} tone={paidUp ? 'green' : 'amber'} />
+      <FlowTitle title="Rent ledger" badge={paidUp ? 'Paid up' : 'Amount due'} tone={paidUp ? 'green' : 'amber'} />
       <PropertyChip />
       <View style={styles.tiles}>
         <Tile icon={require('../../assets/slice/date.png')} label="Rent paid to" value={rentPaidTo || '—'} hint="" />
         <Tile icon={require('../../assets/slice/money.png')} label="Weekly rent" value={money(property.rent)} hint={property.frequency || ''} />
       </View>
-      <SoftNote icon={require('../../assets/slice/info.png')}>
-        Rent periods roll forward from your last paid-through date, not the receipt date.
-      </SoftNote>
       <Card>
         {rows.length === 0 ? (
           <View style={styles.empty}>
@@ -76,7 +73,7 @@ export function LedgerScreen() {
 }
 
 export function RentDetailsScreen() {
-  const { property, rentPaidTo, paymentCycle, vacating, scenario } = useDemo();
+  const { property, rentPaidTo, paymentCycle, vacating } = useDemo();
   const arrears = useRentArrears();
   const paidUp = !arrears || arrears.outstanding <= 0;
   const bond = vacating?.bond;
@@ -99,11 +96,6 @@ export function RentDetailsScreen() {
         <Fact label="Payment cycle" value={paymentCycle || '—'} />
         <Fact label="Bond held" value={bond != null && bond > 0 ? money(bond) : '—'} />
       </Card>
-      {scenario.ledger ? (
-        <SoftNote icon={require('../../assets/slice/accounting.png')}>
-          {scenario.trustName} records this rent.
-        </SoftNote>
-      ) : null}
     </Screen>
   );
 }
@@ -125,7 +117,7 @@ export function InvoicesScreen() {
       {error ? <Text style={styles.error}>{error}</Text> : null}
       {invoices.length > 0 ? (
         <Card>
-          <Text style={styles.kicker}>INVOICE ITEMS ({invoices.length})</Text>
+          <Text style={styles.kicker}>Invoice items ({invoices.length})</Text>
           {invoices.map((doc) => (
             <Pressable key={doc.id} accessibilityRole="button" onPress={() => openDocument(doc.url, doc.name, setError)} style={styles.invoice}>
               <Image source={require('../../assets/slice/receipt.png')} style={styles.rowIcon} />
@@ -138,8 +130,7 @@ export function InvoicesScreen() {
           ))}
         </Card>
       ) : null}
-      <SoftNote>Invoice files on this tenancy. A balance is shown only when the ledger records one.</SoftNote>
-      <Button label="Contact Property Manager" onPress={() => router.push(messagePath('Tenant invoice'))} />
+      <Button label="Contact property manager" onPress={() => router.push(messagePath('Tenant invoice'))} />
     </Screen>
   );
 }
@@ -168,9 +159,6 @@ export function ReceiptsScreen() {
           </View>
         </Card>
       ))}
-      <SoftNote icon={require('../../assets/slice/trust.png')}>
-        Official trust receipts are issued once funds clear.
-      </SoftNote>
     </Screen>
   );
 }

@@ -8,7 +8,7 @@ import { BackButton, Button, Card, Screen } from '@/src/ui/ui';
 const STEPS: { title: string; body: string }[] = [
   {
     title: 'Home',
-    body: 'The centre tab shows this property. Report Issue starts a repair, Contact Us messages your property manager, and Inspections opens visits. A move-in checklist, rent review, or finished repair appears here only when there is something for you to do.',
+    body: 'The centre tab shows this property. Report issue starts a repair, Contact us messages your property manager, and Inspections opens visits. A move-in checklist, rent review, or finished repair appears here only when there is something for you to do.',
   },
   {
     title: 'Activity',
@@ -32,7 +32,7 @@ const STEPS: { title: string; body: string }[] = [
   },
   {
     title: 'Log a repair',
-    body: 'From Home, choose Report Issue. Pick the area, describe the problem, and add at least one photo or video. You can attach up to 10 files. Mark it urgent only for a burst pipe, no hot water, or a power loss. If someone is in immediate danger, call emergency services. Do not wait for the app.',
+    body: 'From Home, choose Report issue. Pick the area, describe the problem, and add at least one photo or video. You can attach up to 10 files. Mark it urgent only for a burst pipe, no hot water, or a power loss. If someone is in immediate danger, call emergency services. Do not wait for the app.',
   },
 ];
 

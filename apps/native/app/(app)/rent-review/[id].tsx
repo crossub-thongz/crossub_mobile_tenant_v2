@@ -33,10 +33,10 @@ export default function RentReviewDetailScreen() {
   return (
     <Screen>
       <BackButton fallback="/rent-review" />
-      <FlowTitle title="Lease Renewal" badge={demo.rentReviewStatus === 'pending' ? 'Action required' : undefined} tone="amber" />
+      <FlowTitle title="Lease renewal" badge={demo.rentReviewStatus === 'pending' ? 'Action required' : undefined} tone="amber" />
       <PropertyChip />
       <Card>
-        <Text style={styles.body}>Renewal Offer</Text>
+        <Text style={styles.body}>Renewal offer</Text>
         <Text style={styles.amount}>{money(review.proposedRent)} / week</Text>
         <Text style={styles.body}>Current: {money(review.currentRent)}/wk</Text>
         <Text style={styles.body}>Effective {review.effective || 'the date on the notice'}</Text>

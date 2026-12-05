@@ -10,34 +10,37 @@ import { tenantApi } from '@/src/api/tenant';
 import { money, type CleaningChoice } from '@/src/demo/model';
 import { useDemo } from '@/src/demo/store';
 import { colors } from '@/src/theme';
-import { FlowTitle, PropertyChip, SoftNote } from '@/src/ui/flow-frame';
+import { FlowTitle, PropertyChip } from '@/src/ui/flow-frame';
 import { BackButton, Button, Card, Field, Input, Notice, Screen, Tag, taskTone } from '@/src/ui/ui';
 
 export { FinalScreen } from '@/src/flows/outgoing-report';
 
-export const CLEANING: { id: CleaningChoice; body: string; recommended?: boolean; icon: ImageSourcePropType }[] = [
+export const CLEANING: { id: CleaningChoice; label: string; body: string; recommended?: boolean; icon: ImageSourcePropType }[] = [
   {
     id: 'Crossub Cleaning',
+    label: 'Crossub cleaning',
     body: 'Our partners team (Brightness) coordinates a quote for you. Request only — no commitment yet.',
     recommended: true,
     icon: require('../../assets/slice/clean-crossub.png'),
   },
   {
     id: "Agent's Cleaner",
+    label: "Agent's cleaner",
     body: "Use your agent's preferred supplier. Your agent confirms completion.",
     icon: require('../../assets/slice/clean-agent.png'),
   },
   {
     id: 'Tenant Arranged',
+    label: 'Tenant arranged',
     body: 'Clean yourself or hire your own. Upload completion photos and date later.',
     icon: require('../../assets/slice/clean-tenant.png'),
   },
 ];
 
-function reviewTask(status: string): 'Action Required' | 'In Progress' | 'Completed' {
+function reviewTask(status: string): 'Action required' | 'In progress' | 'Completed' {
   if (status === 'accepted') return 'Completed';
-  if (status === 'countered' || status === 'vacating') return 'In Progress';
-  return 'Action Required';
+  if (status === 'countered' || status === 'vacating') return 'In progress';
+  return 'Action required';
 }
 
 export function RenewalScreen() {
@@ -48,7 +51,7 @@ export function RenewalScreen() {
   return (
     <Screen>
       <BackButton />
-      <FlowTitle title="Lease Renewal" badge={pending ? 'Action required' : undefined} tone="amber" />
+      <FlowTitle title="Lease renewal" badge={pending ? 'Action required' : undefined} tone="amber" />
       <PropertyChip />
       {!rentReview && renewals.length === 0 ? <Notice>No lease renewal offer is on this tenancy.</Notice> : null}
       {rentReview ? (
@@ -63,7 +66,7 @@ export function RenewalScreen() {
         </Card>
       ) : null}
       {renewals.map((item) => {
-        const status = item.status === 'approved' || item.status === 'declined' ? 'Completed' : 'Action Required';
+        const status = item.status === 'approved' || item.status === 'declined' ? 'Completed' : 'Action required';
         return (
           <Card key={item.id} onPress={() => router.push(`/applications/${item.id}`)}>
             <View style={styles.between}>
@@ -98,14 +101,14 @@ export function KeysScreen() {
   return (
     <Screen>
       <BackButton />
-      <FlowTitle title="Key collection" badge={pending ? 'In Progress' : collected || handovers.length > 0 ? 'Completed' : undefined} tone={pending ? 'amber' : 'green'} />
+      <FlowTitle title="Key collection" badge={pending ? 'In progress' : collected || handovers.length > 0 ? 'Completed' : undefined} tone={pending ? 'amber' : 'green'} />
       <PropertyChip />
       {!collected && handovers.length === 0 && !leasingKeys && !returning ? <Notice>No key collection or handover is on this tenancy yet.</Notice> : null}
       {collected && collection ? (
         <Card>
           <View style={styles.between}>
             <Text style={styles.rowTitle}>Key collection</Text>
-            <Tag label={/complete/i.test(collection.status) ? 'Completed' : 'In Progress'} tone={/complete/i.test(collection.status) ? 'green' : 'amber'} />
+            <Tag label={/complete/i.test(collection.status) ? 'Completed' : 'In progress'} tone={/complete/i.test(collection.status) ? 'green' : 'amber'} />
           </View>
           {collection.location ? <Text style={styles.body}>{collection.location}</Text> : null}
           {collection.time ? (
@@ -124,7 +127,7 @@ export function KeysScreen() {
           <Card key={item.id}>
             <View style={styles.between}>
               <Text style={styles.rowTitle}>Key handover</Text>
-              <Tag label={done ? 'Completed' : 'In Progress'} tone={done ? 'green' : 'amber'} />
+              <Tag label={done ? 'Completed' : 'In progress'} tone={done ? 'green' : 'amber'} />
             </View>
             {item.vacateDate ? <Text style={styles.body}>Vacate {item.vacateDate}</Text> : null}
             <Text style={styles.muted}>{done ? 'Keys returned' : 'Return not recorded yet'}</Text>
@@ -137,7 +140,7 @@ export function KeysScreen() {
         <Card>
           <View style={styles.between}>
             <Text style={styles.rowTitle}>Key collection</Text>
-            <Tag label="In Progress" tone="amber" />
+            <Tag label="In progress" tone="amber" />
           </View>
           <Button label="Open key collection" onPress={() => router.push('/onboarding/key_pickup')} />
         </Card>
@@ -147,7 +150,7 @@ export function KeysScreen() {
           <Card>
             <View style={styles.between}>
               <Text style={styles.rowTitle}>Return location</Text>
-              <Tag label={demo.vacating?.keysReturned || demo.keyReturnSubmitted ? 'Completed' : 'In Progress'} tone={demo.vacating?.keysReturned || demo.keyReturnSubmitted ? 'green' : 'amber'} />
+              <Tag label={demo.vacating?.keysReturned || demo.keyReturnSubmitted ? 'Completed' : 'In progress'} tone={demo.vacating?.keysReturned || demo.keyReturnSubmitted ? 'green' : 'amber'} />
             </View>
             <Text style={styles.body}>
               {demo.vacating?.keysReturnAddress || 'Your property manager will send the key drop off location and instructions shortly.'}
@@ -223,9 +226,6 @@ export function VacatingScreen() {
         <MoveRow icon={require('../../assets/slice/keys.png')} title="Key return" subtitle="Arrange or record handover" onPress={() => router.push('/flow/keys')} />
         <MoveRow icon={require('../../assets/slice/settlement.png')} title="Final settlement" subtitle="Review bond & final charges" onPress={() => router.push('/flow/settlement')} />
       </Card>
-      <SoftNote icon={require('../../assets/slice/info.png')}>
-        Completing these steps prepares your move-out. Your property manager will officially close the tenancy.
-      </SoftNote>
     </Screen>
   );
 }
@@ -252,7 +252,7 @@ export function CleaningScreen() {
             <View style={styles.cleanHead}>
               <View style={[styles.radio, selected && styles.radioOn]} />
               <Image source={option.icon} style={styles.rowIcon} />
-              <Text style={styles.title}>{option.id}</Text>
+              <Text style={styles.title}>{option.label}</Text>
               {option.recommended ? <Text style={styles.recommend}>Recommended</Text> : null}
             </View>
             <Text style={styles.muted}>{option.body}</Text>
@@ -330,7 +330,7 @@ export function SettlementScreen() {
   return (
     <Screen>
       <BackButton />
-      <FlowTitle title="Final Settlement" />
+      <FlowTitle title="Final settlement" />
       <PropertyChip />
       {!vacating ? <Notice>No vacating case is open.</Notice> : null}
       {vacating && !ready ? <Notice>No settlement figures yet.</Notice> : null}
@@ -422,7 +422,7 @@ export function SettlementScreen() {
       {vacating ? (
         <Card>
           <View style={styles.between}>
-            <Text style={styles.kicker}>AGREED CHARGES</Text>
+            <Text style={styles.kicker}>Agreed charges</Text>
             <Text style={styles.amount}>{agreed == null ? '—' : money(agreed)}</Text>
           </View>
           <Text style={styles.body}>Bond held: {vacating.bond > 0 ? money(vacating.bond) : '—'}</Text>
@@ -461,9 +461,6 @@ export function SettlementScreen() {
               if (method) demo.requestSettlement(method);
             }}
           />
-          <SoftNote icon={require('../../assets/slice/info.png')}>
-            Only the responsible manager can verify a settlement payment and close it. Invoice status in payments is a different record.
-          </SoftNote>
         </View>
       ) : null}
       {vacating && ready ? (

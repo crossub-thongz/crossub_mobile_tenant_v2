@@ -30,9 +30,9 @@ function isAuthUrl(url: string): boolean {
 
 let refreshInFlight: Promise<boolean> | null = null;
 
-async function refreshSession(): Promise<boolean> {
+export async function refreshStoredSession(): Promise<boolean> {
   if (!refreshInFlight) {
-    refreshInFlight = (async () => {
+    refreshInFlight = (async (): Promise<boolean> => {
       const refreshToken = await getRefreshToken();
       if (!refreshToken) return false;
       const res = await fetch(`${getV1BaseUrl()}/auth/refresh`, {
@@ -53,6 +53,10 @@ async function refreshSession(): Promise<boolean> {
     });
   }
   return refreshInFlight;
+}
+
+async function refreshSession(): Promise<boolean> {
+  return refreshStoredSession();
 }
 
 async function attachAccessToken(request: Request): Promise<Request> {

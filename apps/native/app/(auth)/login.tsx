@@ -97,7 +97,7 @@ export default function LoginScreen() {
               onChangeText={(value) => {
                 emailRef.current = value;
               }}
-              placeholder="Email Address"
+              placeholder="Email address"
             />
             <View style={styles.passwordGroup}>
               <View>
@@ -156,10 +156,10 @@ export default function LoginScreen() {
       </Animated.View>
       <View style={styles.legal}>
         <Pressable accessibilityRole="link" onPress={() => Linking.openURL(PRIVACY_URL)} hitSlop={8}>
-          <Text style={styles.legalText}>Privacy Policy</Text>
+          <Text style={styles.legalText}>Privacy policy</Text>
         </Pressable>
         <Pressable accessibilityRole="link" onPress={() => Linking.openURL(TERMS_URL)} hitSlop={8}>
-          <Text style={styles.legalText}>Terms of Use</Text>
+          <Text style={styles.legalText}>Terms of use</Text>
         </Pressable>
       </View>
     </SafeAreaView>

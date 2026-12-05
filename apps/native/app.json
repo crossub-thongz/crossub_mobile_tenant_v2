@@ -3,14 +3,14 @@
     "name": "CROSSUB",
     "slug": "crossub-tenant",
     "owner": "crossub-property-management",
-    "version": "0.1.0",
+    "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "crossubtenant",
     "userInterfaceStyle": "light",
     "ios": {
       "supportsTablet": false,
-      "bundleIdentifier": "com.crossub.tenant",
+      "bundleIdentifier": "com.crossub",
       "appleTeamId": "KQ997HDJ7H",
       "buildNumber": "1",
       "config": {
@@ -22,12 +22,13 @@
         "ITSAppUsesNonExemptEncryption": false,
         "NSMicrophoneUsageDescription": "CROSSUB uses the microphone for Ask Cros voice calls.",
         "NSFaceIDUsageDescription": "CROSSUB uses Face ID to unlock the app on this phone.",
+        "NSPhotoLibraryAddUsageDescription": "CROSSUB saves a photo to your library only when you choose to.",
         "LSApplicationQueriesSchemes": ["App-Prefs", "prefs"]
       }
     },
     "android": {
       "label": "CROSSUB",
-      "package": "com.crossub.tenant",
+      "package": "com.crossub",
       "versionCode": 1,
       "adaptiveIcon": {
         "backgroundColor": "#FFFFFF",
@@ -61,6 +62,15 @@
       "expo-status-bar",
       "expo-font",
       "expo-secure-store",
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/images/icon.png",
+          "color": "#35ba8a",
+          "sounds": [],
+          "defaultChannel": "tenant-alerts"
+        }
+      ],
       [
         "expo-splash-screen",
         {

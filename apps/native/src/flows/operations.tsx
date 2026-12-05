@@ -1,17 +1,17 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useRef, useState } from 'react';
-import { Image, Linking, Modal, Pressable, StyleSheet, Switch, Text, View } from 'react-native';
+import { ActivityIndicator, Image, Linking, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { formatDisplayDate, formatDisplayDateTime, routineSelfOpen } from '@/src/api/dates';
 import { inspectionPath, routeRecordId, type LiveMaintenance } from '@/src/api/load-account';
-import { captureEvidenceBatch, pickEvidenceMany } from '@/src/api/pick-evidence';
+import { captureEvidence, pickEvidenceMany } from '@/src/api/pick-evidence';
 import { tenantApi, type EvidenceFile } from '@/src/api/tenant';
 import { useDemo } from '@/src/demo/store';
 import { messagePath, taskMessagePath } from '@/src/flows/messages';
 import { colors } from '@/src/theme';
 import { DatePickerField } from '@/src/ui/date-picker-field';
-import { DangerNote, FlowTitle, PropertyChip, SoftNote } from '@/src/ui/flow-frame';
+import { FlowTitle, PropertyChip } from '@/src/ui/flow-frame';
 import { BackButton, Button, Card, Choice, Field, Input, Notice, Screen, Tag, TaskHeader, Timeline, taskTone } from '@/src/ui/ui';
 
 export { SelfInspectionScreen } from '@/src/flows/self-routine';
@@ -20,12 +20,12 @@ export { EntryScreen } from '@/src/flows/ingoing-report';
 const INSPECTION_TYPE = { ROUTINE: 'ROUTINE', OPEN: 'OPEN' } as const;
 const TIME_SLOT = { MORNING: 'morning', AFTERNOON: 'afternoon', OTHER: 'other' } as const;
 const TIME_SLOT_LABEL = {
-  [TIME_SLOT.MORNING]: 'Morning Shift (9:00–12:00)',
-  [TIME_SLOT.AFTERNOON]: 'Afternoon Shift (13:00–16:00)',
+  [TIME_SLOT.MORNING]: 'Morning shift (9:00–12:00)',
+  [TIME_SLOT.AFTERNOON]: 'Afternoon shift (13:00–16:00)',
 } as const;
 
 type TimeSlot = (typeof TIME_SLOT)[keyof typeof TIME_SLOT];
-const REPAIR_PHOTO_LIMIT = 10;
+const REPAIR_PHOTO_LIMIT = 6;
 
 const ROUTINE_CLOSED = new Set(['completed', 'cancelled', 'COMPLETED', 'CANCELLED', 'PUBLISHED']);
 const ROUTINE_ATTENDANCE = { YES: 'yes', NO: 'no' } as const;
@@ -33,8 +33,8 @@ const ROUTINE_ATTENDANCE = { YES: 'yes', NO: 'no' } as const;
 export function InspectionScreen() {
   const router = useRouter();
   const demo = useDemo();
-  const params = useLocalSearchParams<{ id?: string | string[] }>();
-  const inspectionId = routeRecordId(params.id);
+  const params = useLocalSearchParams<{ record?: string | string[] }>();
+  const inspectionId = routeRecordId(params.record);
   const routines = demo.inspections.filter((item) => item.type === INSPECTION_TYPE.ROUTINE);
   const openedInspection = inspectionId
     ? routines.find((item) => item.id === inspectionId) ?? demo.inspections.find((item) => item.id === inspectionId)
@@ -53,11 +53,11 @@ export function InspectionScreen() {
       <BackButton />
       {inspectionId && !openedInspection ? <Notice>This inspection is not on the selected property.</Notice> : null}
       <TaskHeader
-        title={scheduled?.title || (selfVisit ? 'Self Inspection' : 'Routine Inspection')}
+        title={scheduled?.title || (selfVisit ? 'Self inspection' : 'Routine inspection')}
         status={scheduled ? statusLabel(scheduled.status) : selfVisit ? 'Ready to start' : 'None scheduled'}
       />
       <Card>
-        <Text style={styles.kicker}>{scheduled?.flow === 'self' || selfVisit ? 'SELF INSPECTION' : 'IN-PERSON INSPECTION'}</Text>
+        <Text style={styles.kicker}>{scheduled?.flow === 'self' || selfVisit ? 'Self inspection' : 'In-person inspection'}</Text>
         <Text style={styles.title}>{scheduled?.when || (pendingSelf ? formatDisplayDate(pendingSelf.scheduledAt) : '') || 'No inspection is scheduled'}</Text>
         <Text style={styles.muted}>{scheduled ? `${scheduled.address || 'This property'} · ${statusLabel(scheduled.status)}` : pendingSelf ? pendingSelf.address || 'This property' : 'None scheduled'}</Text>
         <Text style={styles.body}>Conducted by {demo.scenario.team}</Text>
@@ -65,7 +65,7 @@ export function InspectionScreen() {
       {selfVisit ? (
         <Button
           label="Begin self-inspection"
-          onPress={() => router.push(scheduled?.id ? `/flow/self-inspection?id=${scheduled.id}` : pendingSelf ? `/flow/self-inspection?id=${pendingSelf.id}` : '/flow/self-inspection')}
+          onPress={() => router.push(scheduled?.id ? `/flow/self-inspection?record=${scheduled.id}` : pendingSelf ? `/flow/self-inspection?record=${pendingSelf.id}` : '/flow/self-inspection')}
         />
       ) : null}
       {!scheduled || closed || selfVisit ? null : attending ? (
@@ -95,10 +95,10 @@ export function InspectionScreen() {
         tone="outline"
         onPress={() => {
           if (!scheduled?.id) {
-            router.push(messagePath('Routine Inspection', 'Inspection'));
+            router.push(messagePath('Routine inspection', 'Inspection'));
             return;
           }
-          const subject = scheduled.title || 'Routine Inspection';
+          const subject = scheduled.title || 'Routine inspection';
           router.push(
             taskMessagePath({
               subject,
@@ -140,8 +140,8 @@ export function RescheduleScreen() {
           <DatePickerField value={date} onChange={setDate} />
         </Field>
         <Field label="Time slot">
-          <Choice selected={slot === TIME_SLOT.MORNING} title="Morning Shift" body="9:00–12:00" onPress={() => setSlot(TIME_SLOT.MORNING)} />
-          <Choice selected={slot === TIME_SLOT.AFTERNOON} title="Afternoon Shift" body="13:00–16:00" onPress={() => setSlot(TIME_SLOT.AFTERNOON)} />
+          <Choice selected={slot === TIME_SLOT.MORNING} title="Morning shift" body="9:00–12:00" onPress={() => setSlot(TIME_SLOT.MORNING)} />
+          <Choice selected={slot === TIME_SLOT.AFTERNOON} title="Afternoon shift" body="13:00–16:00" onPress={() => setSlot(TIME_SLOT.AFTERNOON)} />
           <Choice selected={slot === TIME_SLOT.OTHER} title="Other" onPress={() => setSlot(TIME_SLOT.OTHER)} />
           {slot === TIME_SLOT.OTHER ? <Input value={otherTime} onChangeText={setOtherTime} /> : null}
         </Field>
@@ -190,11 +190,11 @@ export function RescheduleScreen() {
   );
 }
 
-const INSPECTION_FILTERS = ['All', 'Self Inspection', 'Routine Inspection', 'Ingoing', 'Open', 'Outgoing'] as const;
+const INSPECTION_FILTERS = ['All', 'Self inspection', 'Routine inspection', 'Ingoing', 'Open', 'Outgoing'] as const;
 
 function inspectionKind(item: { type: string; flow: string | null; title: string }): (typeof INSPECTION_FILTERS)[number] {
-  if (item.flow === 'self' || item.title === 'Self Inspection') return 'Self Inspection';
-  if (item.type === 'ROUTINE') return 'Routine Inspection';
+  if (item.flow === 'self' || item.title === 'Self inspection') return 'Self inspection';
+  if (item.type === 'ROUTINE') return 'Routine inspection';
   if (item.type === 'INGOING') return 'Ingoing';
   if (item.type === 'OPEN') return 'Open';
   if (item.type === 'OUTGOING') return 'Outgoing';
@@ -217,10 +217,10 @@ export function InspectionsScreen() {
   if (selfId && !demo.inspections.some((item) => item.id === selfId)) {
     rows.unshift({
       key: selfId,
-      title: 'Self Inspection',
-      kind: 'Self Inspection',
+      title: 'Self inspection',
+      kind: 'Self inspection',
       subtitle: 'Photograph the rooms and submit',
-      status: 'In Progress' as const,
+      status: 'In progress' as const,
       href: '/flow/self-inspection',
     });
   }
@@ -263,7 +263,7 @@ export function OpenInspectionScreen() {
   return (
     <Screen>
       <BackButton />
-      <FlowTitle title="Open Inspection" badge={opens.length ? 'Scheduled' : undefined} tone="green" />
+      <FlowTitle title="Open inspection" badge={opens.length ? 'Scheduled' : undefined} tone="green" />
       <PropertyChip />
       {opens.length === 0 ? <Notice>No open inspection is scheduled on this tenancy.</Notice> : null}
       {opens.map((item) => (
@@ -294,9 +294,6 @@ export function OpenInspectionScreen() {
           </View>
         </Card>
       ))}
-      <SoftNote icon={require('../../assets/slice/info.png')}>
-        A change request does not move the published time. The manager updates the notice.
-      </SoftNote>
     </Screen>
   );
 }
@@ -304,9 +301,7 @@ export function OpenInspectionScreen() {
 export function ReportScreen() {
   const router = useRouter();
   const demo = useDemo();
-  const [area, setArea] = useState<string | null>(null);
   const [issue, setIssue] = useState('');
-  const [urgent, setUrgent] = useState(false);
   const [photos, setPhotos] = useState<EvidenceFile[]>([]);
   const [propertyId, setPropertyId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -327,7 +322,7 @@ export function ReportScreen() {
   function addPhotos(open: () => Promise<EvidenceFile[]>, failure: string) {
     if (picking || busy) return;
     if (photos.length >= REPAIR_PHOTO_LIMIT) {
-      demo.notify('10 photos or videos is the maximum.');
+      demo.notify('6 photos or videos is the maximum.');
       return;
     }
     setPicking(true);
@@ -340,8 +335,41 @@ export function ReportScreen() {
       .finally(() => setPicking(false));
   }
 
+  function submit() {
+    if (busy) return;
+    const description = issue.trim();
+    if (description.length < 5) {
+      setError('Describe the issue in a few words.');
+      return;
+    }
+    if (photos.length === 0) {
+      setError('Add at least one photo or video.');
+      return;
+    }
+    if (!selectedPropertyId) {
+      setError(properties.length > 1 ? 'Choose the property for this repair.' : 'No current property is on this account.');
+      return;
+    }
+    setError(null);
+    setBusy(true);
+    void demo
+      .addMaintenance(description, false, photos, '', selectedPropertyId, requestKey.current)
+      .then((createdId) => {
+        if (createdId) router.replace(`/flow/maintenance?job=${createdId}`);
+      })
+      .finally(() => setBusy(false));
+  }
+
   return (
-    <Screen>
+    <Screen
+      avoidKeyboard
+      footer={
+        <View style={styles.stack}>
+          {error ? <Text style={styles.error}>{error}</Text> : null}
+          <Button label={busy ? 'Sending…' : 'Submit'} disabled={busy || picking} onPress={submit} />
+        </View>
+      }
+    >
       <BackButton />
       <FlowTitle title="Log a repair" />
       <PropertyChip address={selectedProperty?.address} />
@@ -372,29 +400,39 @@ export function ReportScreen() {
           </Field>
         ) : null}
         <Text style={styles.ask}>What needs repairing?</Text>
-        <View style={styles.chips}>
-          {['Kitchen', 'Bathroom', 'Electrical', 'Plumbing'].map((name) => {
-            const selected = area === name;
-            return (
-              <Pressable key={name} accessibilityRole="button" onPress={() => setArea(selected ? null : name)} style={[styles.chip, selected && styles.chipOn]}>
-                <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={[styles.chipText, selected && styles.chipTextOn]}>{name}</Text>
-              </Pressable>
-            );
-          })}
-        </View>
-        <Input multiline value={issue} onChangeText={setIssue} placeholder="Kitchen tap is leaking under the sink" style={styles.issue} />
+        <Input
+          multiline
+          scrollEnabled
+          value={issue}
+          onChangeText={setIssue}
+          placeholder="Describe the fault"
+          style={styles.issue}
+        />
         <View style={styles.photoDrop}>
           <Pressable
             accessibilityRole="button"
-            onPress={() => addPhotos(() => pickEvidenceMany(REPAIR_PHOTO_LIMIT - photos.length), 'Could not open the photo library')}
+            onPress={() => addPhotos(() => pickEvidenceMany(REPAIR_PHOTO_LIMIT - photos.length, { compress: true }), 'Could not open the photo library')}
             style={styles.photoTap}
           >
             <Ionicons name="camera" size={22} color={colors.greenDark} />
-            <Text style={styles.dropTitle}>{picking ? 'Opening…' : 'Add photo or video'}</Text>
-            <Text style={styles.muted}>Required. Up to {REPAIR_PHOTO_LIMIT} files (JPG, PNG, MP4).</Text>
+            <View style={styles.photoHead}>
+              <Text style={styles.dropTitle}>{picking ? 'Opening…' : 'Add photo or video'}</Text>
+              <Text style={styles.photoLimit}>×{REPAIR_PHOTO_LIMIT}</Text>
+            </View>
+            <Text style={styles.muted}>
+              {photos.length}/{REPAIR_PHOTO_LIMIT}. Required. JPG, PNG or MP4.
+            </Text>
           </Pressable>
-          <Pressable accessibilityRole="button" onPress={() => addPhotos(() => captureEvidenceBatch(REPAIR_PHOTO_LIMIT - photos.length), 'Could not open the camera')}>
-            <Text style={styles.cameraLink}>Use camera</Text>
+          <Pressable
+            accessibilityRole="button"
+            onPress={() =>
+              addPhotos(async () => {
+                const file = await captureEvidence({ compress: true });
+                return file ? [file] : [];
+              }, 'Could not open the camera')
+            }
+          >
+            <Text style={styles.cameraLink}>Use photo</Text>
           </Pressable>
         </View>
         {photos.length > 0 ? (
@@ -440,48 +478,13 @@ export function ReportScreen() {
               : undefined
           }
         />
-        <Pressable
-          accessibilityRole="switch"
-          accessibilityState={{ checked: urgent }}
-          onPress={() => setUrgent((value) => !value)}
-          style={styles.urgent}
-        >
-          <Ionicons name="flash" size={20} color={colors.amber} />
-          <View style={styles.grow}>
-            <Text style={styles.urgentTitle}>Mark as urgent</Text>
-            <Text style={styles.urgentHint}>Burst pipe, no hot water, or power loss</Text>
-          </View>
-          <Switch value={urgent} onValueChange={setUrgent} trackColor={{ true: colors.green, false: '#d9e3de' }} />
-        </Pressable>
-        {error ? <Text style={styles.error}>{error}</Text> : null}
-        <View style={styles.submitWrap}>
-        <Button
-          label={busy ? 'Submitting' : 'Submit'}
-          onPress={() => {
-            if (busy) return;
-            const description = [area, issue.trim()].filter(Boolean).join(': ');
-            if (!issue.trim()) {
-              setError('Describe the issue first.');
-              return;
-            }
-            if (photos.length === 0) {
-              setError('Add at least one photo or video.');
-              return;
-            }
-            if (!selectedPropertyId) {
-              setError(properties.length > 1 ? 'Choose the property for this repair.' : 'No current property is on this account.');
-              return;
-            }
-            setError(null);
-            setBusy(true);
-            return demo.addMaintenance(description, urgent, photos, '', selectedPropertyId, requestKey.current).then((createdId) => {
-              if (createdId) router.replace(`/flow/maintenance?job=${createdId}`);
-            }).finally(() => setBusy(false));
-          }}
-        />
-        </View>
       </Card>
-      <DangerNote>Immediate danger? Call emergency services right away. Do not wait for an app response.</DangerNote>
+      <Modal visible={busy} transparent animationType="fade">
+        <View style={styles.sending}>
+          <ActivityIndicator size="large" color="#ffffff" />
+          <Text style={styles.sendingText}>Sending…</Text>
+        </View>
+      </Modal>
     </Screen>
   );
 }
@@ -671,74 +674,107 @@ function repairTone(status: string): 'amber' | 'green' | 'red' {
   return 'amber';
 }
 
+/**
+ * Same order as the agent task: Reported, Assessed, Quotes, Approval, Work order, Job in progress, Completed.
+ * The tenant timeline only names the four milestones the manager asked for.
+ */
+function ContactValue({ label, value, href }: { label: string; value: string; href?: string }) {
+  const text = <Text style={styles.body}>{value}</Text>;
+  return (
+    <View style={styles.contactLine}>
+      <Text style={styles.contactLabel}>{label}</Text>
+      {value && href ? (
+        <Pressable accessibilityRole="link" onPress={() => Linking.openURL(href)}>
+          {text}
+        </Pressable>
+      ) : (
+        text
+      )}
+    </View>
+  );
+}
+
+function repairStage(job: LiveMaintenance): number {
+  switch (job.status.toUpperCase()) {
+    case 'OPEN':
+      return job.responsibility ? 1 : 0;
+    case 'QUOTING':
+      return 2;
+    case 'APPROVED':
+      return 3;
+    case 'SCHEDULED':
+      return 5;
+    case 'INVOICED':
+    case 'COMPLETED':
+      return 6;
+    default:
+      return 0;
+  }
+}
+
 function repairTimeline(job: LiveMaintenance): { key: string; title: string; body?: string; when: string; done: boolean }[] {
-  const events: { key: string; title: string; body?: string; when: string; done: boolean }[] = [];
   const status = job.status.toUpperCase();
-  const finished = status === 'COMPLETED' || status === 'CANCELLED' || status === 'INVOICED';
-  if (job.createdAt) {
+  const stage = repairStage(job);
+  const events: { key: string; title: string; body?: string; when: string; done: boolean }[] = [];
+  if (job.createdAt || job.type === 'TENANT_REQUEST') {
     events.push({
       key: 'created',
       title: 'Task created',
       body: job.type === 'TENANT_REQUEST' ? 'Submitted via tenant portal.' : undefined,
-      when: formatDisplayDateTime(job.createdAt),
-      done: true,
+      when: job.createdAt ? formatDisplayDateTime(job.createdAt) : '',
+      done: stage >= 1 || status === 'CANCELLED',
     });
   }
-  if (job.scheduledDate) {
+  if (stage >= 1) {
     events.push({
-      key: 'scheduled',
-      title: 'Scheduled',
-      when: formatDisplayDateTime(job.scheduledDate),
-      done: finished,
+      key: 'progress',
+      title: 'In progress',
+      when: '',
+      done: stage >= 4,
     });
   }
-  if (job.completedDate || status === 'COMPLETED') {
+  if (stage >= 4) {
+    events.push({
+      key: 'work-order',
+      title: 'Work order issued',
+      when: '',
+      done: stage >= 6,
+    });
+  }
+  if (stage >= 6) {
     events.push({
       key: 'completed',
-      title: 'Completed',
+      title: 'Work completed',
       when: job.completedDate ? formatDisplayDateTime(job.completedDate) : '',
       done: true,
     });
-  } else if (status === 'CANCELLED') {
+  }
+  if (status === 'CANCELLED') {
     events.push({ key: 'cancelled', title: 'Cancelled', when: '', done: true });
-  } else if (status && status !== 'OPEN' && !(status === 'SCHEDULED' && job.scheduledDate)) {
-    events.push({
-      key: 'status',
-      title: statusLabel(job.status),
-      body: job.scheduleApprovalPending
-        ? 'A visit time is waiting for your response.'
-        : job.completionApprovalPending
-          ? 'The work is ready for you to confirm.'
-          : undefined,
-      when: '',
-      done: false,
-    });
   }
   if (events.length === 0) {
-    events.push({ key: 'status', title: statusLabel(job.status), when: '', done: finished });
+    events.push({ key: 'status', title: statusLabel(job.status), when: '', done: false });
   }
   return events;
 }
 
-function repairTask(item: LiveMaintenance): 'Action Required' | 'In Progress' | 'Completed' {
-  if (item.scheduleApprovalPending || item.completionApprovalPending || item.responsibilityAckRequired) return 'Action Required';
+function repairTask(item: LiveMaintenance): 'Action required' | 'In progress' | 'Completed' {
+  if (item.scheduleApprovalPending || item.completionApprovalPending || item.responsibilityAckRequired) return 'Action required';
   const status = item.status.toUpperCase();
   if (status === 'COMPLETED' || status === 'CANCELLED') return 'Completed';
-  return 'In Progress';
+  return 'In progress';
 }
 
-function inspectionTask(item: { status: string; actionRequired?: boolean }): 'Action Required' | 'In Progress' | 'Completed' {
+function inspectionTask(item: { status: string; actionRequired?: boolean }): 'Action required' | 'In progress' | 'Completed' {
   const status = item.status.toUpperCase();
   if (status === 'COMPLETED' || status === 'PUBLISHED' || status === 'CANCELLED') return 'Completed';
-  if (item.actionRequired) return 'Action Required';
-  return 'In Progress';
+  if (item.actionRequired) return 'Action required';
+  return 'In progress';
 }
 
 function statusLabel(status: string): string {
-  return status
-    .replaceAll('_', ' ')
-    .toLowerCase()
-    .replace(/(^|\s)\S/g, (letter) => letter.toUpperCase());
+  const words = status.replaceAll('_', ' ').toLowerCase();
+  return words ? words.charAt(0).toUpperCase() + words.slice(1) : '';
 }
 
 export function MaintenanceScreen() {
@@ -787,17 +823,37 @@ export function MaintenanceScreen() {
           </Card>
           <Card>
             <Text style={styles.sectionLabel}>Contacts</Text>
-            <Text style={styles.title}>{job.managerName || job.buildingName || job.strataName || 'No contact assigned on this repair'}</Text>
-            {job.managerPhone ? <Button label={job.managerPhone} tone="outline" onPress={() => Linking.openURL(`tel:${job.managerPhone.replace(/\s/g, '')}`)} /> : null}
-            {job.managerEmail ? <Button label={job.managerEmail} tone="outline" onPress={() => Linking.openURL(`mailto:${job.managerEmail}`)} /> : null}
-            {job.strataName && job.strataName !== (job.managerName || job.buildingName) ? (
+            {repairStage(job) >= 4 || (repairStage(job) >= 3 && (job.handymanName || job.handymanPhone || job.handymanEmail)) ? (
+              <View style={styles.stack}>
+                <Text style={styles.kicker}>Handyman</Text>
+                <ContactValue label="Name" value={job.handymanName} />
+                <ContactValue
+                  label="Mobile"
+                  value={job.handymanPhone}
+                  href={job.handymanPhone ? `tel:${job.handymanPhone.replace(/\s/g, '')}` : undefined}
+                />
+                <ContactValue
+                  label="Email"
+                  value={job.handymanEmail}
+                  href={job.handymanEmail ? `mailto:${job.handymanEmail}` : undefined}
+                />
+              </View>
+            ) : null}
+            {job.managerName || job.buildingName || job.strataName || repairStage(job) < 4 ? (
               <>
-                <Text style={styles.title}>{job.strataName}</Text>
-                {job.strataPlan ? <Text style={styles.muted}>{job.strataPlan}</Text> : null}
-                {job.strataPhone && job.strataPhone !== job.managerPhone ? <Button label={job.strataPhone} tone="outline" onPress={() => Linking.openURL(`tel:${job.strataPhone.replace(/\s/g, '')}`)} /> : null}
-                {job.strataEmail && job.strataEmail !== job.managerEmail ? <Button label={job.strataEmail} tone="outline" onPress={() => Linking.openURL(`mailto:${job.strataEmail}`)} /> : null}
+                <Text style={styles.title}>{job.managerName || job.buildingName || job.strataName || 'No contact assigned on this repair'}</Text>
+                {job.managerPhone ? <Button label={job.managerPhone} tone="outline" onPress={() => Linking.openURL(`tel:${job.managerPhone.replace(/\s/g, '')}`)} /> : null}
+                {job.managerEmail ? <Button label={job.managerEmail} tone="outline" onPress={() => Linking.openURL(`mailto:${job.managerEmail}`)} /> : null}
+                {job.strataName && job.strataName !== (job.managerName || job.buildingName) ? (
+                  <>
+                    <Text style={styles.title}>{job.strataName}</Text>
+                    {job.strataPlan ? <Text style={styles.muted}>{job.strataPlan}</Text> : null}
+                    {job.strataPhone && job.strataPhone !== job.managerPhone ? <Button label={job.strataPhone} tone="outline" onPress={() => Linking.openURL(`tel:${job.strataPhone.replace(/\s/g, '')}`)} /> : null}
+                    {job.strataEmail && job.strataEmail !== job.managerEmail ? <Button label={job.strataEmail} tone="outline" onPress={() => Linking.openURL(`mailto:${job.strataEmail}`)} /> : null}
+                  </>
+                ) : job.strataPlan ? <Text style={styles.muted}>{job.strataPlan}</Text> : null}
               </>
-            ) : job.strataPlan ? <Text style={styles.muted}>{job.strataPlan}</Text> : null}
+            ) : null}
           </Card>
           <View style={styles.stack}>
             <Button
@@ -807,21 +863,6 @@ export function MaintenanceScreen() {
                 router.push(
                   taskMessagePath({
                     subject: job.tracking ? `${job.tracking} — ${job.title}` : job.title,
-                    category: 'Maintenance',
-                    caseType: 'MAINTENANCE',
-                    caseId: job.id,
-                  }),
-                )
-              }
-            />
-            <Button
-              label="Message the contractor"
-              icon="construct"
-              tone="outline"
-              onPress={() =>
-                router.push(
-                  taskMessagePath({
-                    subject: job.tracking ? `${job.tracking} — contractor` : job.title,
                     category: 'Maintenance',
                     caseType: 'MAINTENANCE',
                     caseId: job.id,
@@ -864,7 +905,7 @@ export function AppointmentScreen() {
   return (
     <Screen>
       <BackButton />
-      <FlowTitle title="Repair Appointment" badge={job?.scheduleApprovalPending ? 'Action required' : undefined} tone="amber" />
+      <FlowTitle title="Repair appointment" badge={job?.scheduleApprovalPending ? 'Action required' : undefined} tone="amber" />
       <PropertyChip />
       <Card>
         {!job ? <Notice>Open this from the repair.</Notice> : null}
@@ -904,7 +945,6 @@ export function AppointmentScreen() {
         </View>
         </View>
       </Card>
-      <SoftNote>Confirming a time does not give unrestricted access. Your access preference stays on the request.</SoftNote>
     </Screen>
   );
 }
@@ -958,7 +998,13 @@ const styles = StyleSheet.create({
   urgentTitle: { color: colors.ink, fontSize: 14, fontWeight: '700' },
   chips: { flexDirection: 'row', gap: 6, alignSelf: 'stretch' },
   chip: { flex: 1, minWidth: 0, alignItems: 'center', borderWidth: 1, borderColor: colors.line, borderRadius: 999, paddingHorizontal: 4, paddingVertical: 7, backgroundColor: colors.card },
-  issue: { minHeight: 76 },
+  issue: { height: 96, maxHeight: 96 },
+  photoHead: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  photoLimit: { color: colors.greenDark, fontSize: 13, fontWeight: '700' },
+  contactLine: { gap: 2 },
+  contactLabel: { color: colors.muted, fontSize: 11, fontWeight: '700' },
+  sending: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12, backgroundColor: 'rgba(12,24,20,0.55)' },
+  sendingText: { color: '#fff', fontSize: 16, fontWeight: '700' },
   chipOn: { backgroundColor: colors.green, borderColor: colors.green },
   chipText: { width: '100%', textAlign: 'center', color: colors.ink, fontSize: 12, fontWeight: '600' },
   chipTextOn: { color: '#fff' },

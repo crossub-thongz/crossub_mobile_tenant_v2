@@ -32,6 +32,33 @@ export async function logoutRequest(): Promise<void> {
   await clearSession();
 }
 
+export type SystemAccessAgreementView = {
+  title: string;
+  version: string;
+  fileName: string;
+  documentPath: string;
+};
+
+export type SystemAccessAgreementStatus = {
+  required: boolean;
+  accepted: boolean;
+};
+
+export async function systemAccessAgreementStatus(): Promise<SystemAccessAgreementStatus> {
+  return apiJson<SystemAccessAgreementStatus>('/api/auth/system-access-agreement/status');
+}
+
+export async function systemAccessAgreement(): Promise<SystemAccessAgreementView> {
+  return apiJson<SystemAccessAgreementView>('/api/auth/system-access-agreement');
+}
+
+export async function acceptSystemAccessAgreement(signerName: string): Promise<void> {
+  await apiJson('/api/auth/system-access-agreement/accept', {
+    method: 'POST',
+    body: JSON.stringify({ signerName: signerName.trim(), agreed: true }),
+  });
+}
+
 /** Signed-in password change. The current password is required. */
 export async function changePassword(currentPassword: string, newPassword: string): Promise<void> {
   await apiJson(
