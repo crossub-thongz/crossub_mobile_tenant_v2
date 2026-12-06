@@ -4,6 +4,8 @@ import { useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { useAuth } from '@/src/auth/auth-context';
+
 
 const ink = '#020617';
 const muted = '#334155';
@@ -18,11 +20,17 @@ const ITEMS: { label: string; href: Href }[] = [
 export function AppMenuButton() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const { logout } = useAuth();
   const [open, setOpen] = useState(false);
 
   function go(href: Href) {
     setOpen(false);
     router.push(href);
+  }
+
+  function signOut() {
+    setOpen(false);
+    void logout();
   }
 
   return (
@@ -51,6 +59,9 @@ export function AppMenuButton() {
                   <Text style={styles.itemText}>{item.label}</Text>
                 </Pressable>
               ))}
+              <Pressable accessibilityRole="button" onPress={signOut} style={styles.signOut}>
+                <Text style={styles.signOutText}>Sign out</Text>
+              </Pressable>
             </ScrollView>
           </View>
         </View>
@@ -78,4 +89,6 @@ const styles = StyleSheet.create({
   list: { paddingHorizontal: 12, paddingBottom: 12 },
   item: { borderRadius: 12, paddingHorizontal: 12, paddingVertical: 12 },
   itemText: { color: ink, fontSize: 15, fontWeight: '500' },
+  signOut: { borderRadius: 12, paddingHorizontal: 12, paddingVertical: 12, marginTop: 4 },
+  signOutText: { color: '#b42318', fontSize: 15, fontWeight: '700' },
 });

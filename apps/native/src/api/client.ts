@@ -1,6 +1,6 @@
 import { createCrossubClient } from '@crossub-thongz/api-contract';
 
-import { clearSession, getAccessToken, getRefreshToken, saveSession } from '@/src/auth/session';
+import { getAccessToken, getRefreshToken, saveSession } from '@/src/auth/session';
 import { parseAuthUser } from '@/src/auth/types';
 import { getApiOrigin, getV1BaseUrl, isApiOriginUrl } from '@/src/config/api-url';
 
@@ -59,30 +59,37 @@ async function refreshSession(): Promise<boolean> {
   return refreshStoredSession();
 }
 
-async function attachAccessToken(request: Request): Promise<Request> {
-  if (!isApiOriginUrl(request.url) || isAuthUrl(request.url)) return request;
-  const headers = new Headers(request.headers);
-  const token = await getAccessToken();
-  if (token) headers.set('Authorization', `Bearer ${token}`);
-  return new Request(request, { headers });
+/**
+ * Android drops `Authorization` when it is copied onto a new `Request`.
+ * Send a plain header map instead, and keep the body so a 401 can be retried.
+ */
+async function sendWithAccessToken(request: Request, body: ArrayBuffer | undefined): Promise<Response> {
+  const headers: Record<string, string> = {};
+  request.headers.forEach((value, key) => {
+    headers[key] = value;
+  });
+  if (!isAuthUrl(request.url)) {
+    const token = await getAccessToken();
+    if (token) headers.Authorization = `Bearer ${token}`;
+  }
+  return fetch(request.url, {
+    method: request.method,
+    headers,
+    body: body && body.byteLength > 0 ? body : undefined,
+  });
 }
 
-/** Same bearer fetch the inspector app uses: attach the access token, refresh once on 401. */
+/** Attach the access token and refresh once on 401. A failed call does not sign the user out. */
 export async function fetchWithBearer(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
   try {
     const original = input instanceof Request ? input : new Request(input, init);
     if (!isApiOriginUrl(original.url)) return await fetch(original);
-    const first = await attachAccessToken(original.clone());
-    let res = await fetch(first);
-    if (res.status !== 401 || isAuthUrl(first.url)) return res;
-    if (!(await refreshSession())) {
-      await clearSession();
-      return res;
-    }
-    const retry = await attachAccessToken(original.clone());
-    res = await fetch(retry);
-    if (res.status === 401) await clearSession();
-    return res;
+    const method = original.method.toUpperCase();
+    const body = method === 'GET' || method === 'HEAD' ? undefined : await original.arrayBuffer();
+    const res = await sendWithAccessToken(original, body);
+    if (res.status !== 401 || isAuthUrl(original.url)) return res;
+    if (!(await refreshSession())) return res;
+    return await sendWithAccessToken(original, body);
   } catch {
     throw new ApiError(0, `Could not reach ${getApiOrigin()}. Check your connection.`);
   }
