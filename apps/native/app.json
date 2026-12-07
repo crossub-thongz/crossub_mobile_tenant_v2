@@ -28,7 +28,7 @@
     },
     "android": {
       "label": "CROSSUB",
-      "package": "com.crossub",
+      "package": "com.crossub.official",
       "versionCode": 1,
       "adaptiveIcon": {
         "backgroundColor": "#FFFFFF",
