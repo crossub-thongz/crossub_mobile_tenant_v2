@@ -88,7 +88,7 @@ export default function TerminationScreen() {
       </Panel>
       <Button
         label="Message Crossub"
-        tone="outline"
+        glyph="messageSmall"
         onPress={() => {
           if (!demo.vacating) {
             router.push(messagePath('Termination notice', 'Leasing'));

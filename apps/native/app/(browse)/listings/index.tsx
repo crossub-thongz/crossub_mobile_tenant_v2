@@ -30,7 +30,6 @@ export default function ListingsScreen() {
       <Kicker>CROSSUB rentals</Kicker>
       <Text style={styles.intro}>Open inspections and vacant homes. Browse without an account.</Text>
       <View style={styles.search}>
-        <SliceIcon name="locationMuted" size={16} />
         <TextInput value={query} onChangeText={setQuery} placeholder="Search" placeholderTextColor="#8b9b90" style={styles.input} />
       </View>
       <FilterChips
@@ -74,7 +73,10 @@ export default function ListingsScreen() {
             </View>
             <Text style={styles.rent}>{item.rentWeekly ? `${money(item.rentWeekly)}/week` : 'Rent on application'}</Text>
             {item.availableFrom !== 'TBC' ? (
-              <Text style={styles.muted}>Showing available {item.availableFrom}{item.leaseTerm ? ` (${item.leaseTerm})` : ''}</Text>
+              <View style={styles.showing}>
+                <SliceIcon name="showing" size={14} />
+                <Text style={styles.muted}>Showing available {item.availableFrom}{item.leaseTerm ? ` (${item.leaseTerm})` : ''}</Text>
+              </View>
             ) : null}
             <Text style={styles.link}>{item.canApply ? 'View and apply' : 'View details'} ›</Text>
           </View>
@@ -109,6 +111,7 @@ const styles = StyleSheet.create({
   typeText: { color: '#5d6b64', fontSize: 12, fontWeight: '700' },
   suburb: { color: '#7b8b84', fontSize: 13 },
   facts: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  showing: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   fact: { color: '#17324a', fontSize: 13, marginRight: 6 },
   rent: { color: colors.greenDark, fontSize: 18, fontWeight: '800' },
   link: { color: '#607068', fontWeight: '700', marginTop: 4 },

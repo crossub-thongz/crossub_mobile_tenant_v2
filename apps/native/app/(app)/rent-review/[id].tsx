@@ -63,6 +63,7 @@ export default function RentReviewDetailScreen() {
       <Button
         label="Download notice of rent increase"
         tone="outline"
+        glyph="download"
         onPress={() => {
           setError(null);
           void downloadAuthedPdf(`/api/v1/tenant/rent-reviews/${review.id}/notice-of-rent-increase.pdf`, 'notice-of-rent-increase.pdf').catch((err) =>
@@ -74,6 +75,7 @@ export default function RentReviewDetailScreen() {
         <Button
           label="Download lease agreement"
           tone="outline"
+          glyph="download"
           onPress={() => {
             setError(null);
             void downloadAuthedPdf(`/api/v1/tenant/rent-reviews/${review.id}/residential-tenancy-agreement.pdf`, 'residential-tenancy-agreement.pdf').catch((err) =>

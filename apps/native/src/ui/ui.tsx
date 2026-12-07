@@ -1,13 +1,14 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useRouter, type Href } from 'expo-router';
 import { createContext, forwardRef, useContext, useLayoutEffect, useMemo, useRef, useState, type ComponentRef, type ReactNode, type RefObject } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View, type StyleProp, type TextInputProps, type ViewStyle } from 'react-native';
+import { Image, KeyboardAvoidingView, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View, type StyleProp, type TextInputProps, type ViewStyle } from 'react-native';
 import { ScrollView as GestureScrollView, type GestureType } from 'react-native-gesture-handler';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useDemo } from '@/src/demo/store';
 import { colors } from '@/src/theme';
 import { AppMenuButton } from '@/src/ui/app-menu';
+import { sliceSource, type SliceName } from '@/src/ui/slice';
 
 const BackBarContext = createContext<((fallback: Href | null) => void) | null>(null);
 export const TabSwipeContext = createContext<RefObject<GestureType | undefined> | null>(null);
@@ -250,12 +251,16 @@ export function Button({
   tone = 'primary',
   disabled = false,
   icon,
+  glyph,
+  glyphColor,
 }: {
   label: string;
   onPress: () => unknown;
   tone?: 'primary' | 'secondary' | 'outline';
   disabled?: boolean;
   icon?: keyof typeof Ionicons.glyphMap;
+  glyph?: SliceName;
+  glyphColor?: string;
 }) {
   const locked = useRef(false);
   const [pending, setPending] = useState(false);
@@ -279,7 +284,11 @@ export function Button({
       onPress={handlePress}
       style={[styles.button, tone === 'secondary' && styles.buttonSecondary, tone === 'outline' && styles.buttonOutline, blocked && styles.buttonDisabled]}
     >
-      {icon ? <Ionicons name={icon} size={16} color={tone === 'primary' ? '#fff' : colors.greenDark} /> : null}
+      {glyph ? (
+        <Image source={sliceSource(glyph)} style={styles.buttonGlyph} resizeMode="contain" tintColor={glyphColor} />
+      ) : icon ? (
+        <Ionicons name={icon} size={16} color={tone === 'primary' ? '#fff' : colors.greenDark} />
+      ) : null}
       <Text style={[styles.buttonText, tone !== 'primary' && styles.buttonTextDark]}>{label}</Text>
     </Pressable>
   );
@@ -460,6 +469,7 @@ const styles = StyleSheet.create({
     gap: 8,
     paddingHorizontal: 14,
   },
+  buttonGlyph: { width: 16, height: 16 },
   buttonSecondary: { backgroundColor: '#f0f4f1' },
   buttonOutline: { backgroundColor: colors.card, borderWidth: 1, borderColor: colors.greenLine },
   buttonDisabled: { opacity: 0.55 },

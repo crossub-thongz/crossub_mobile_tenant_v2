@@ -50,7 +50,7 @@ export default function LeaseDocumentScreen() {
           <MetaRow label="Proposed rent" value="$1,260 / weekly" />
           <MetaRow label="Effective date" value="15 Dec 2026" />
           <Text style={styles.body}>Respond from the rent review screen. Accepting here does not sign a new lease.</Text>
-          <Button label="Go to rent review" onPress={() => router.push('/rent-review')} />
+          <Button label="Go to rent review" glyph="arrow" onPress={() => router.push('/rent-review')} />
         </Panel>
         <SoftNote>The signed file opens from a short-lived link once the tenant account is connected. This screen shows the record, not the PDF.</SoftNote>
       </Screen>

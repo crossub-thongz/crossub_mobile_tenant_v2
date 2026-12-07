@@ -73,7 +73,7 @@ export default function OnboardingStepScreen() {
             <Button
               label="Download tenancy agreement"
               tone="outline"
-              icon="download-outline"
+              glyph="download"
               onPress={() => {
                 setDownloadError(null);
                 void downloadAuthedPdf('/api/v1/tenant/leasing/onboarding/agreement.pdf', 'tenancy-agreement.pdf').catch((err) =>
@@ -88,6 +88,8 @@ export default function OnboardingStepScreen() {
             <Text style={styles.caption}>Confirms you have reviewed and signed the agreement.</Text>
             <Button
               label={status === 'completed' ? 'Signing recorded' : 'I have signed the agreement'}
+              glyph="tick"
+              glyphColor="#ffffff"
               onPress={() => confirmOnboarding('lease_signing')}
             />
           </Panel>
@@ -133,7 +135,7 @@ export default function OnboardingStepScreen() {
             <Text style={styles.body}>2. Check each room and photo note</Text>
             <Text style={styles.body}>3. Confirm sections in the app</Text>
           </Panel>
-          <Button label="Message your property manager" icon="chatbubble-outline" onPress={() => router.push('/flow/new-message?subject=Ingoing%20report')} />
+          <Button label="Message your property manager" glyph="messageSmall" onPress={() => router.push('/flow/new-message?subject=Ingoing%20report')} />
           <Button label="Open entry condition report" tone="outline" onPress={() => router.push('/flow/entry')} />
           <SoftNote>You'll get a notification as soon as the report is ready for your confirmation.</SoftNote>
         </>
@@ -145,7 +147,7 @@ export default function OnboardingStepScreen() {
           {error ? <Text style={styles.error}>{error}</Text> : null}
           <Button
             label={status === 'pending' ? 'Upload proof' : 'Replace proof'}
-            icon="cloud-upload-outline"
+            glyph="upload"
             onPress={() => {
               void pickEvidence()
                 .then((file) => {
