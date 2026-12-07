@@ -1,0 +1,75 @@
+import { Image, type ImageSourcePropType, type ImageStyle, type StyleProp } from 'react-native';
+
+const icons = {
+  faq: require('../../assets/slice17/faq-icon.png'),
+  tutorial: require('../../assets/slice17/app-tutorial-icon.png'),
+  guide: require('../../assets/slice17/move-in-guide-icon.png'),
+  agreement: require('../../assets/slice17/syetem-access-agreement-icon.png'),
+  message: require('../../assets/slice17/message-your-property-manager-icon.png'),
+  account: require('../../assets/slice17/account-and-sign-in-icon.png'),
+  applying: require('../../assets/slice17/applying-and-move-in-icon.png'),
+  leaseFaq: require('../../assets/slice17/lease-rent-and-repairs-icon.png'),
+  openTutorial: require('../../assets/slice17/open-the-app-tutotial-icon.png'),
+  send: require('../../assets/slice17/send-a-message-icon.png'),
+  home: require('../../assets/slice17/home-icon.png'),
+  property: require('../../assets/slice17/property-icon.png'),
+  repairs: require('../../assets/slice17/repairs-icon.png'),
+  rentReview: require('../../assets/slice17/rent-review-icon.png'),
+  newTenants: require('../../assets/slice17/new-tenants-icon.png'),
+  yourProperty: require('../../assets/slice17/1-your-property-icon.png'),
+  checklist: require('../../assets/slice17/2-onboarding-checklist-icon.png'),
+  uploadProofStep: require('../../assets/slice17/3-upload-proof-icon.png'),
+  inspection: require('../../assets/slice17/4-move-in-inspection-icon.png'),
+  dayToDay: require('../../assets/slice17/5-day-to-day-tenancy-icon.png'),
+  invalid: require('../../assets/slice17/invalid-check-in-link-icon.png'),
+  useApp: require('../../assets/slice17/use-app-icon.png'),
+  password: require('../../assets/slice17/keep-password-icon.png'),
+  documents: require('../../assets/slice17/doucments-icon.png'),
+  acceptance: require('../../assets/slice17/acceptance-icon.png'),
+  recorded: require('../../assets/slice17/recorded-with-timestamp-for-compliance-icon.png'),
+  email: require('../../assets/slice17/email-icon.png'),
+  info: require('../../assets/slice17/i-icon.png'),
+  infoSoft: require('../../assets/slice17/info-icon.png'),
+  date: require('../../assets/slice17/date-icon.png'),
+  dateMuted: require('../../assets/slice17/date-light-grey-icon.png'),
+  location: require('../../assets/slice17/location-icon.png'),
+  locationMuted: require('../../assets/slice17/location-drak-grey-icon.png'),
+  camera: require('../../assets/slice17/add-photo-icon.png'),
+  upload: require('../../assets/slice17/upload-proof-icon.png'),
+  agreementDoc: require('../../assets/slice17/residential-tenancy-agreement-icon.png'),
+  download: require('../../assets/slice17/download-icon.png'),
+  downloadMuted: require('../../assets/slice17/download-dark-grey-icon.png'),
+  tick: require('../../assets/slice17/ticl-green-icon.png'),
+  clarify: require('../../assets/slice17/need-clarification-icon.png'),
+  arrow: require('../../assets/slice17/go-to-rent-review-white-arrow-icon.png'),
+  showing: require('../../assets/slice17/showing-icon.png'),
+  bed: require('../../assets/slice17/bedroom-icon.png'),
+  bedMuted: require('../../assets/slice17/bedroom-dark-grey-icon.png'),
+  bath: require('../../assets/slice17/bathroom-icon.png'),
+  bathMuted: require('../../assets/slice17/bathroom-dark-grey-icon.png'),
+  parking: require('../../assets/slice17/parking-icon.png'),
+  parkingMuted: require('../../assets/slice17/parking-dark-grey-icon.png'),
+  report: require('../../assets/slice17/report-icon.png'),
+  messageSmall: require('../../assets/slice17/message-icon.png'),
+  document: require('../../assets/slice17/document-icon.png'),
+  copy: require('../../assets/slice17/copy-icon.png'),
+  n1: require('../../assets/slice17/1.png'),
+  n2: require('../../assets/slice17/2.png'),
+  n3: require('../../assets/slice17/3.png'),
+  n4: require('../../assets/slice17/4.png'),
+  n5: require('../../assets/slice17/5.png'),
+  n6: require('../../assets/slice17/6.png'),
+  cleanCrossub: require('../../assets/slice17/crossub-cleaning-icon.png'),
+  cleanAgent: require('../../assets/slice17/agent-s-cleaner-icon.png'),
+  cleanTenant: require('../../assets/slice17/tenant-arranged-icon.png'),
+} as const;
+
+export type SliceName = keyof typeof icons;
+
+export function sliceSource(name: SliceName): ImageSourcePropType {
+  return icons[name];
+}
+
+export function SliceIcon({ name, size = 28, style }: { name: SliceName; size?: number; style?: StyleProp<ImageStyle> }) {
+  return <Image source={icons[name]} style={[{ width: size, height: size }, style]} resizeMode="contain" />;
+}
