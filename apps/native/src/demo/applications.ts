@@ -70,14 +70,14 @@ export const ONBOARDING_STEPS: OnboardingStep[] = [
   {
     id: 'deposit',
     title: 'Holding deposit',
-    description: 'Pay the holding deposit and upload proof.',
+    description: 'Pay the holding deposit and upload proof so leasing can confirm it.',
     kind: 'upload',
     amount: 3000,
   },
   {
     id: 'bond',
     title: 'Rental bond',
-    description: 'Lodge the bond, then upload proof.',
+    description: 'Lodge the bond as your agent instructs, then upload proof.',
     kind: 'upload',
     amount: 6000,
   },
@@ -90,19 +90,19 @@ export const ONBOARDING_STEPS: OnboardingStep[] = [
   {
     id: 'key_pickup',
     title: 'Key collection',
-    description: 'Collect the keys and confirm handover.',
+    description: 'Record collection time and location, upload a handover photo, and confirm.',
     kind: 'confirm',
   },
   {
     id: 'account_setup',
     title: 'Account setup',
-    description: 'Confirm the email on this tenancy.',
+    description: 'Confirm your sign-in email and finish move-in setup.',
     kind: 'confirm',
   },
   {
     id: 'ingoing_report',
     title: 'Ingoing report',
-    description: 'Confirm the ingoing condition report.',
+    description: 'Review room notes and photos, then confirm each section.',
     kind: 'confirm',
   },
 ];

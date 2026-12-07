@@ -33,6 +33,7 @@ export function mapListing(dto: PublicListingDto): Listing {
     features: dto.features ?? [],
     status: dto.acceptingApplications ? 'Showing' : dto.status,
     canApply: dto.acceptingApplications,
+    imageUrl: dto.imageUrl ?? undefined,
   };
 }
 

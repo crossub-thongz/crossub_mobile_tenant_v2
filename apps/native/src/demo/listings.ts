@@ -16,6 +16,7 @@ export type Listing = {
   features: string[];
   status: string;
   canApply: boolean;
+  imageUrl?: string;
 };
 
 export const LISTINGS: Listing[] = [

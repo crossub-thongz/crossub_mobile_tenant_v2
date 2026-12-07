@@ -1,11 +1,12 @@
 import { useState } from 'react';
-import { StyleSheet, Text } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { pickEvidence } from '@/src/api/pick-evidence';
 import type { EvidenceFile } from '@/src/api/tenant';
 import { useDemo } from '@/src/demo/store';
 import { colors } from '@/src/theme';
-import { Button, Card, Field, Input, Notice } from '@/src/ui/ui';
+import { SliceIcon } from '@/src/ui/slice';
+import { Button, Input, Notice } from '@/src/ui/ui';
 
 export function KeyCollectionForm() {
   const demo = useDemo();
@@ -17,27 +18,22 @@ export function KeyCollectionForm() {
   const done = demo.onboarding.key_pickup === 'completed';
 
   return (
-    <Card>
-      <Text style={styles.title}>Key collection</Text>
-      <Text style={styles.body}>
-        {saved?.location
-          ? `Saved for ${saved.location}${saved.time ? ` · ${saved.time.slice(0, 16).replace('T', ' ')}` : ''}`
-          : 'Confirm when and where you will collect the keys, and add a photo of the handover.'}
-      </Text>
+    <View style={styles.wrap}>
       {done ? <Notice>Key collection is recorded on this lease.</Notice> : null}
       {!done ? (
         <>
-          <Field label="Collection time">
-            <Input value={when} onChangeText={setWhen} placeholder="2026-12-02T10:00" autoCapitalize="none" />
-          </Field>
-          <Field label="Location">
-            <Input value={location} onChangeText={setLocation} placeholder="Agency office or property" />
-          </Field>
-          {file ? <Text style={styles.body}>Photo ready: {file.fileName}</Text> : null}
-          {error ? <Text style={styles.error}>{error}</Text> : null}
-          <Button
-            label={file ? 'Replace photo' : 'Add handover photo'}
-            tone="secondary"
+          <Text style={styles.label}>Collection time</Text>
+          <View style={styles.field}>
+            <SliceIcon name="date" size={18} />
+            <Input value={when} onChangeText={setWhen} placeholder="Wed, 2 Dec 2026 · 10:00 AM" autoCapitalize="none" style={styles.input} />
+          </View>
+          <Text style={styles.label}>Location</Text>
+          <View style={styles.field}>
+            <SliceIcon name="location" size={18} />
+            <Input value={location} onChangeText={setLocation} placeholder="Agency office or property" style={styles.input} />
+          </View>
+          <Pressable
+            accessibilityRole="button"
             onPress={() => {
               void pickEvidence()
                 .then((picked) => {
@@ -45,9 +41,15 @@ export function KeyCollectionForm() {
                 })
                 .catch((err) => setError(err instanceof Error ? err.message : 'Could not open the photo library'));
             }}
-          />
+            style={styles.photo}
+          >
+            <SliceIcon name="camera" size={36} />
+            <Text style={styles.photoTitle}>{file ? file.fileName : 'Add handover photo'}</Text>
+            <Text style={styles.photoSub}>Photo of keys or handover location</Text>
+          </Pressable>
+          {error ? <Text style={styles.error}>{error}</Text> : null}
           <Button
-            label="Submit key collection"
+            label="Submit"
             onPress={() => {
               if (!file) {
                 setError('Add a photo of the keys first');
@@ -64,12 +66,30 @@ export function KeyCollectionForm() {
           />
         </>
       ) : null}
-    </Card>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  title: { color: colors.ink, fontSize: 16, fontWeight: '700' },
-  body: { color: colors.muted, fontSize: 14, lineHeight: 20 },
+  wrap: { gap: 8 },
+  label: { color: '#17324a', fontSize: 14, fontWeight: '700' },
+  field: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    backgroundColor: '#fff',
+    borderRadius: 16,
+    paddingHorizontal: 12,
+  },
+  input: { flex: 1, backgroundColor: 'transparent' },
+  photo: {
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: '#e7f6ef',
+    borderRadius: 18,
+    paddingVertical: 22,
+  },
+  photoTitle: { color: '#17324a', fontSize: 16, fontWeight: '700' },
+  photoSub: { color: '#7b8b84', fontSize: 13 },
   error: { color: colors.danger, fontSize: 13 },
 });

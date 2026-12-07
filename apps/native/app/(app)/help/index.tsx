@@ -1,54 +1,72 @@
 import { useRouter } from 'expo-router';
-import { Linking, StyleSheet, Text } from 'react-native';
+import { useEffect, useState } from 'react';
+import { Linking } from 'react-native';
 
+import { systemAccessAgreementStatus } from '@/src/api/auth';
 import { useDemo } from '@/src/demo/store';
-import { colors } from '@/src/theme';
-import { BackButton, Card, Screen } from '@/src/ui/ui';
+import { IconCard, PageTitle, StatusChips } from '@/src/ui/slice-layout';
+import { BackButton, Screen } from '@/src/ui/ui';
 
 const PRIVACY_URL = 'https://www.crossub.com/AU/privacy';
 const TERMS_URL = 'https://www.crossub.com/AU/terms';
 
-const LINKS = [
-  { title: 'FAQ', subtitle: 'Sign-in, applications, rent, and repairs', href: '/help/faq' },
-  { title: 'App tutorial', subtitle: 'Home, Activity, Inbox, Payments, and My tenancy', href: '/help/tutorial' },
-  { title: 'Move-in guide', subtitle: 'What happens after an application is approved', href: '/help/guide' },
-  { title: 'Message your property manager', subtitle: 'Anything the guides do not cover', href: '/flow/new-message?subject=Message%20your%20property%20manager' },
-] as const;
-
-const WEBSITE = [
-  { title: 'Privacy policy', subtitle: 'How CROSSUB handles personal information', url: PRIVACY_URL },
-  { title: 'Terms of use', subtitle: 'The terms on the CROSSUB website', url: TERMS_URL },
-] as const;
-
 export default function HelpScreen() {
   const router = useRouter();
   const { tutorialDone, guideSeen } = useDemo();
+  const [agreementAccepted, setAgreementAccepted] = useState<boolean | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    void systemAccessAgreementStatus()
+      .then((status) => {
+        if (!cancelled) setAgreementAccepted(Boolean(status.accepted));
+      })
+      .catch(() => {
+        if (!cancelled) setAgreementAccepted(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const chips = [
+    tutorialDone ? 'Tutorial complete' : 'Tutorial not finished',
+    guideSeen ? 'Guide read' : 'Guide not read',
+    ...(agreementAccepted == null ? [] : [agreementAccepted ? 'Agreement accepted' : 'Agreement not accepted']),
+  ];
 
   return (
     <Screen>
       <BackButton fallback="/profile" />
-      <Text style={styles.title}>Help</Text>
-      <Text style={styles.body}>
-        Tutorial {tutorialDone ? 'complete' : 'not finished'} · Guide {guideSeen ? 'read' : 'not read'}
-      </Text>
-      {LINKS.map((item) => (
-        <Card key={item.href} onPress={() => router.push(item.href)}>
-          <Text style={styles.item}>{item.title}</Text>
-          <Text style={styles.body}>{item.subtitle}</Text>
-        </Card>
-      ))}
-      {WEBSITE.map((item) => (
-        <Card key={item.url} onPress={() => void Linking.openURL(item.url)}>
-          <Text style={styles.item}>{item.title}</Text>
-          <Text style={styles.body}>{item.subtitle}</Text>
-        </Card>
-      ))}
+      <PageTitle title="Help" />
+      <StatusChips items={chips} />
+      <IconCard icon="faq" title="FAQ" subtitle="Sign-in, applicants, rent, and repairs" onPress={() => router.push('/help/faq')} />
+      <IconCard
+        icon="tutorial"
+        title="App tutorial"
+        subtitle="A short walk through Home, Property, and repairs"
+        onPress={() => router.push('/help/tutorial')}
+      />
+      <IconCard
+        icon="guide"
+        title="Move-in guide"
+        subtitle="What happens after an application is approved"
+        onPress={() => router.push('/help/guide')}
+      />
+      <IconCard
+        icon="agreement"
+        title="System access agreement"
+        subtitle="Read and accept before you reply on the portal"
+        onPress={() => router.push('/help/agreement')}
+      />
+      <IconCard
+        icon="message"
+        title="Message your property manager"
+        subtitle="Anything the guides do not cover"
+        onPress={() => router.push('/flow/new-message?subject=Message%20your%20property%20manager')}
+      />
+      <IconCard icon="document" title="Privacy policy" subtitle="How CROSSUB handles personal information" onPress={() => void Linking.openURL(PRIVACY_URL)} />
+      <IconCard icon="document" title="Terms of use" subtitle="The terms on the CROSSUB website" onPress={() => void Linking.openURL(TERMS_URL)} />
     </Screen>
   );
 }
-
-const styles = StyleSheet.create({
-  title: { color: colors.ink, fontSize: 28, fontWeight: '700' },
-  item: { color: colors.ink, fontSize: 16, fontWeight: '700' },
-  body: { color: colors.muted, fontSize: 13, lineHeight: 18 },
-});

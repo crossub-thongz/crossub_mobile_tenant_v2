@@ -71,5 +71,5 @@ export function sliceSource(name: SliceName): ImageSourcePropType {
 }
 
 export function SliceIcon({ name, size = 28, style }: { name: SliceName; size?: number; style?: StyleProp<ImageStyle> }) {
-  return <Image source={icons[name]} style={[{ width: size, height: size }, style]} resizeMode="contain" />;
+  return <Image source={icons[name]} style={[{ width: size, height: size }, style]} resizeMode="contain" fadeDuration={0} />;
 }

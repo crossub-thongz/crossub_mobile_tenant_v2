@@ -1,11 +1,13 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { StyleSheet, Text, View } from 'react-native';
+import { Image, StyleSheet, Text, View } from 'react-native';
 
 import { usePublicListing } from '@/src/api/use-listings';
 import { money } from '@/src/demo/model';
 import { useDemo } from '@/src/demo/store';
 import { colors } from '@/src/theme';
-import { BackButton, Button, Card, Notice, Screen } from '@/src/ui/ui';
+import { SliceIcon } from '@/src/ui/slice';
+import { MetaRow, Panel, SoftNote } from '@/src/ui/slice-layout';
+import { BackButton, Button, Notice, Screen } from '@/src/ui/ui';
 
 export default function ListingDetailScreen() {
   const router = useRouter();
@@ -44,56 +46,50 @@ export default function ListingDetailScreen() {
   return (
     <Screen>
       <BackButton fallback="/listings" />
-      <Text style={styles.title}>{property.address}</Text>
-      <Text style={styles.muted}>{property.suburb}</Text>
-      <Card>
-        <Text style={styles.rent}>{property.rentWeekly ? `${money(property.rentWeekly)}/week` : 'Rent on application'}</Text>
-        {property.bondAmount || property.depositAmount ? (
-          <View style={styles.row}>
-            {property.bondAmount ? (
-              <View style={styles.grow}>
-                <Text style={styles.kicker}>Bond</Text>
-                <Text style={styles.value}>{money(property.bondAmount)}</Text>
-              </View>
-            ) : null}
-            {property.depositAmount ? (
-              <View style={styles.grow}>
-                <Text style={styles.kicker}>Deposit</Text>
-                <Text style={styles.value}>{money(property.depositAmount)}</Text>
-              </View>
-            ) : null}
-          </View>
-        ) : null}
-        <Text style={styles.muted}>
-          {property.propertyType} · {property.status}
-          {property.availableFrom !== 'TBC' ? ` · Available ${property.availableFrom}` : ''}
-        </Text>
-        <Text style={styles.muted}>
-          {property.bedrooms} bed · {property.bathrooms} bath
-          {property.parking ? ` · ${property.parking} parking` : ''}
-        </Text>
-        {property.openInspection ? (
-          <View>
-            <Text style={styles.kicker}>Open inspection</Text>
-            <Text style={styles.value}>{property.openInspection}</Text>
-          </View>
-        ) : null}
-        <View>
-          <Text style={styles.kicker}>Lease term</Text>
-          <Text style={styles.value}>{property.leaseTerm ?? 'TBC'}</Text>
+      {property.imageUrl ? <Image source={{ uri: property.imageUrl }} style={styles.photo} /> : null}
+      <View style={styles.placeRow}>
+        <SliceIcon name="location" size={16} />
+        <Text style={styles.place}>{property.suburb || property.address}</Text>
+        <View style={styles.showing}>
+          <SliceIcon name="showing" size={10} />
+          <Text style={styles.showingText}>{property.status}</Text>
         </View>
-      </Card>
-      <Text style={styles.section}>Features</Text>
-      {property.features.map((feature) => (
-        <Text key={feature} style={styles.feature}>
-          {feature}
-        </Text>
-      ))}
+      </View>
+      <Panel>
+        <Text style={styles.rent}>{property.rentWeekly ? `${money(property.rentWeekly)}` : 'Rent on application'}<Text style={styles.per}>/week</Text></Text>
+        {property.availableFrom !== 'TBC' ? (
+          <View style={styles.factRow}>
+            <SliceIcon name="date" size={16} />
+            <Text style={styles.muted}>Available {property.availableFrom}</Text>
+          </View>
+        ) : null}
+        <MetaRow label="Lease term" value={property.leaseTerm ?? 'TBC'} />
+        <MetaRow label="Property type" value={property.propertyType} />
+      </Panel>
+      <Panel>
+        <Text style={styles.section}>Features</Text>
+        <View style={styles.factRow}>
+          <SliceIcon name="bed" size={18} />
+          <Text style={styles.feature}>{property.bedrooms} bedrooms</Text>
+        </View>
+        <View style={styles.factRow}>
+          <SliceIcon name="bath" size={18} />
+          <Text style={styles.feature}>{property.bathrooms} bathroom{property.bathrooms === 1 ? '' : 's'}</Text>
+        </View>
+        <View style={styles.factRow}>
+          <SliceIcon name="parking" size={18} />
+          <Text style={styles.feature}>{property.parking ?? 0} parking space{property.parking === 1 ? '' : 's'}</Text>
+        </View>
+        {property.features.map((feature) => (
+          <Text key={feature} style={styles.muted}>{feature}</Text>
+        ))}
+      </Panel>
       {property.canApply ? (
-        <Button label={checkedIn ? 'Apply for this property' : property.sessionId ? 'Check in, then apply' : 'Apply for this property'} onPress={onApply} />
+        <Button label="Apply" onPress={onApply} />
       ) : (
         <Notice>This property is not accepting applications right now.</Notice>
       )}
+      <SoftNote>You can review property details before submitting your application.</SoftNote>
       {property.sessionId ? (
         <Button
           label={checkedIn ? 'Check-in recorded' : 'Check in at the open inspection'}
@@ -106,14 +102,16 @@ export default function ListingDetailScreen() {
 }
 
 const styles = StyleSheet.create({
-  title: { color: colors.ink, fontSize: 22, fontWeight: '700', letterSpacing: -0.4 },
-  muted: { color: colors.muted, fontSize: 13, lineHeight: 18 },
+  photo: { width: '100%', height: 180, borderRadius: 18 },
+  placeRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  place: { flex: 1, color: '#17324a', fontSize: 14, fontWeight: '700' },
+  showing: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: '#e7f6ef', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 },
+  showingText: { color: colors.greenDark, fontSize: 12, fontWeight: '700' },
+  rent: { color: '#17324a', fontSize: 32, fontWeight: '800' },
+  per: { color: '#7b8b84', fontSize: 16, fontWeight: '600' },
+  factRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  muted: { color: '#607068', fontSize: 14 },
   body: { color: colors.muted, fontSize: 14 },
-  rent: { color: colors.green, fontSize: 18, fontWeight: '700' },
-  row: { flexDirection: 'row', gap: 12 },
-  grow: { flex: 1, gap: 2 },
-  kicker: { color: colors.muted, fontSize: 10, fontWeight: '700', letterSpacing: 1 },
-  value: { color: colors.ink, fontSize: 14, fontWeight: '700' },
-  section: { color: colors.ink, fontSize: 15, fontWeight: '700', marginTop: 4 },
-  feature: { color: colors.muted, fontSize: 14, lineHeight: 20 },
+  section: { color: '#8aa097', fontSize: 12, fontWeight: '800', letterSpacing: 0.6 },
+  feature: { color: '#17324a', fontSize: 15 },
 });

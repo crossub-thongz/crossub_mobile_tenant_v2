@@ -1,6 +1,6 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { StyleSheet, Text } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
 import { formatDisplayDate } from '@/src/api/dates';
 import { tenantApi } from '@/src/api/tenant';
@@ -8,6 +8,8 @@ import { useDemo } from '@/src/demo/store';
 import { messagePath, taskMessagePath } from '@/src/flows/messages';
 import { colors } from '@/src/theme';
 import { DatePickerField } from '@/src/ui/date-picker-field';
+import { Kicker, PageTitle, Panel } from '@/src/ui/slice-layout';
+import { SliceIcon } from '@/src/ui/slice';
 import { BackButton, Button, Card, Field, Input, Screen } from '@/src/ui/ui';
 
 function isoDate(value: string): string | null {
@@ -69,13 +71,21 @@ export default function TerminationScreen() {
   return (
     <Screen>
       <BackButton fallback="/" />
-      <Text style={styles.kicker}>Notice from CROSSUB</Text>
-      <Text style={styles.title}>Termination notice</Text>
-      <Card>
-        <Text style={styles.address}>{demo.vacating?.address || demo.property.title}</Text>
+      <PageTitle title="Termination notice" />
+      <Kicker tone="red">Notice from CROSSUB</Kicker>
+      <Panel>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <SliceIcon name="location" size={16} />
+          <Text style={styles.address}>{demo.vacating?.address || demo.property.title}</Text>
+        </View>
         <Text style={styles.body}>{demo.vacating?.reason || 'No termination notice is open.'}</Text>
-        {demo.vacating?.vacateDate ? <Text style={styles.body}>Vacate date {demo.vacating.vacateDate}</Text> : null}
-      </Card>
+        {demo.vacating?.vacateDate ? (
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <SliceIcon name="date" size={16} />
+            <Text style={styles.address}>Move-out date: {demo.vacating.vacateDate}</Text>
+          </View>
+        ) : null}
+      </Panel>
       <Button
         label="Message Crossub"
         tone="outline"

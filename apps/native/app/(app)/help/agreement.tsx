@@ -13,12 +13,13 @@ import { refreshStoredSession } from '@/src/api/client';
 import { useAuth } from '@/src/auth/auth-context';
 import { useDemo } from '@/src/demo/store';
 import { colors } from '@/src/theme';
+import { Kicker, PageTitle, PropertyCard } from '@/src/ui/slice-layout';
 import { BackButton, Button, Card, Field, Input, Notice, Screen } from '@/src/ui/ui';
 
 export default function AgreementScreen() {
   const router = useRouter();
   const { user } = useAuth();
-  const { refreshAccount, notify } = useDemo();
+  const { refreshAccount, notify, property } = useDemo();
   const [agreement, setAgreement] = useState<SystemAccessAgreementView | null>(null);
   const [accepted, setAccepted] = useState(false);
   const [signerName, setSignerName] = useState('');
@@ -78,8 +79,9 @@ export default function AgreementScreen() {
   return (
     <Screen>
       <BackButton fallback="/(app)/(tabs)" />
-      <Text style={styles.kicker}>Required before access</Text>
-      <Text style={styles.title}>System access agreement</Text>
+      <PageTitle title="System access agreement" />
+      <Kicker>Required before you rely on the portal</Kicker>
+      <PropertyCard address={property.title} />
       {loading ? <ActivityIndicator color={colors.green} /> : null}
       {error ? <Text style={styles.error}>{error}</Text> : null}
       {accepted ? <Notice>You have already accepted the system access agreement.</Notice> : null}

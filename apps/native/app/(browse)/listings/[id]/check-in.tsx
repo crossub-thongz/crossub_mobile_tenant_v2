@@ -1,10 +1,12 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
-import { StyleSheet, Text } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
 import { usePublicListing } from '@/src/api/use-listings';
 import { useDemo } from '@/src/demo/store';
 import { colors } from '@/src/theme';
+import { SliceIcon } from '@/src/ui/slice';
+import { SoftNote } from '@/src/ui/slice-layout';
 import { BackButton, Button, Field, Input, Screen } from '@/src/ui/ui';
 
 export default function CheckInScreen() {
@@ -33,7 +35,13 @@ export default function CheckInScreen() {
     return (
       <Screen>
         <BackButton fallback={back} />
-        <Text style={styles.body}>Invalid check-in link. Scan the QR code at the property or ask your agent for a new link.</Text>
+        <View style={styles.invalidCard}>
+          <SliceIcon name="invalid" size={72} />
+          <Text style={styles.invalidTitle}>Invalid check-in link</Text>
+          <Text style={styles.body}>Scan the QR code at the property or ask your agent for a new link.</Text>
+          <Button label="Ask agent for a link" tone="outline" onPress={() => router.push('/flow/new-message?subject=Check-in%20link')} />
+        </View>
+        <SoftNote icon="infoSoft">Links can expire or become invalid once a new one is issued.</SoftNote>
       </Screen>
     );
   }
@@ -112,6 +120,8 @@ export default function CheckInScreen() {
 const styles = StyleSheet.create({
   kicker: { color: colors.green, fontSize: 11, fontWeight: '700', letterSpacing: 1.2 },
   title: { color: colors.ink, fontSize: 22, fontWeight: '700', letterSpacing: -0.4 },
-  body: { color: colors.muted, fontSize: 14, lineHeight: 20 },
+  body: { color: colors.muted, fontSize: 14, lineHeight: 20, textAlign: 'center' },
   error: { color: colors.danger, fontSize: 13 },
+  invalidCard: { backgroundColor: '#fff', borderRadius: 24, padding: 22, alignItems: 'center', gap: 12 },
+  invalidTitle: { color: '#17324a', fontSize: 26, fontWeight: '800', textAlign: 'center' },
 });

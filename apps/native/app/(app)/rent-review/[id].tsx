@@ -7,7 +7,7 @@ import { tenantApi } from '@/src/api/tenant';
 import { money } from '@/src/demo/model';
 import { useDemo } from '@/src/demo/store';
 import { colors } from '@/src/theme';
-import { FlowTitle, PropertyChip } from '@/src/ui/flow-frame';
+import { Kicker, MetaRow, PageTitle, Panel, PropertyCard, SoftNote } from '@/src/ui/slice-layout';
 import { BackButton, Button, Card, Field, Input, Notice, Screen } from '@/src/ui/ui';
 
 export default function RentReviewDetailScreen() {
@@ -33,14 +33,15 @@ export default function RentReviewDetailScreen() {
   return (
     <Screen>
       <BackButton fallback="/rent-review" />
-      <FlowTitle title="Lease renewal" badge={demo.rentReviewStatus === 'pending' ? 'Action required' : undefined} tone="amber" />
-      <PropertyChip />
-      <Card>
-        <Text style={styles.body}>Renewal offer</Text>
+      <PageTitle title="Lease renewal" />
+      <Kicker>Notice of rent review</Kicker>
+      <PropertyCard address={demo.property.title} status={demo.rentReviewStatus === 'accepted' ? 'Accepted' : undefined} tone="green" />
+      <Panel>
+        <Text style={styles.body}>Current rent {money(review.currentRent)} / week</Text>
         <Text style={styles.amount}>{money(review.proposedRent)} / week</Text>
-        <Text style={styles.body}>Current: {money(review.currentRent)}/wk</Text>
-        <Text style={styles.body}>Effective {review.effective || 'the date on the notice'}</Text>
-      </Card>
+        <MetaRow label="Effective" value={review.effective || 'the date on the notice'} icon="date" />
+      </Panel>
+      <SoftNote>Accepting records your answer. It does not sign a lease extension. The agreement arrives separately.</SoftNote>
       {review.leaseAgreementSigned ? <Notice>The lease agreement is signed.</Notice> : null}
       {demo.rentReviewStatus === 'accepted' && review.requiresLeaseAgreementSign && !review.leaseAgreementSigned ? (
         <Button
