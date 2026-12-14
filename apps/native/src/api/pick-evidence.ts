@@ -67,6 +67,26 @@ async function toEvidence(asset: ImagePicker.ImagePickerAsset, index = 0, compre
   };
 }
 
+/** Turns a photo the in-app camera just saved into the same upload file the library picker uses. */
+export async function evidenceFromPhotoUri(uri: string, index = 0): Promise<EvidenceFile> {
+  const shrunk = await shrinkPhoto(uri);
+  const source = shrunk?.uri || uri;
+  let contentBase64 = shrunk?.base64 ?? '';
+  if (!contentBase64) {
+    contentBase64 = await FileSystem.readAsStringAsync(source, { encoding: FileSystem.EncodingType.Base64 });
+  }
+  if (!contentBase64) throw new Error('Could not read that photo. Try again.');
+  const decoded = Math.floor((contentBase64.length * 3) / 4);
+  if (decoded > MAX_EVIDENCE_BYTES) throw new Error('That photo is too large. Take another one.');
+  return {
+    fileName: `photo-${index + 1}.jpg`,
+    mimeType: 'image/jpeg',
+    contentBase64,
+    sizeBytes: decoded,
+    previewUri: source,
+  };
+}
+
 export async function pickEvidence(): Promise<EvidenceFile | null> {
   const files = await pickEvidenceMany(1);
   return files[0] ?? null;

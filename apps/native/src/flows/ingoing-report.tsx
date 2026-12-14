@@ -1,7 +1,8 @@
+import { useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Image, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Image, Linking, StyleSheet, Text, View } from 'react-native';
 
-import { sameProperty } from '@/src/api/load-account';
+import { routeRecordId, sameProperty, type LiveInspection } from '@/src/api/load-account';
 import { tenantApi } from '@/src/api/tenant';
 import type { components } from '@crossub-thongz/api-contract';
 import { useDemo } from '@/src/demo/store';
@@ -11,17 +12,33 @@ import { BackButton, Button, Card, Field, Input, Notice, Screen } from '@/src/ui
 type IngoingInspection = components['schemas']['TenantIngoingInspectionResponseDto'];
 type IngoingSection = components['schemas']['TenantIngoingInspectionSectionDto'];
 
-function pickReport(rows: IngoingInspection[]): IngoingInspection | null {
+function pickReport(rows: IngoingInspection[], recordId?: string): IngoingInspection | null {
+  if (recordId) {
+    const opened = rows.find((item) => item.id === recordId);
+    if (opened) return opened;
+  }
   return (
     rows.find((item) => item.status === 'awaiting_confirmation') ??
     rows.find((item) => item.status !== 'confirmed' && item.status !== 'rejected') ??
+    rows[0] ??
     null
   );
 }
 
+function listedEntry(inspections: LiveInspection[], recordId: string | undefined, propertyId: string | null, address: string): LiveInspection | null {
+  const mine = inspections.filter(
+    (item) => item.type === 'INGOING' && sameProperty({ propertyId: item.propertyId, address: item.address }, propertyId, address),
+  );
+  if (recordId) return mine.find((item) => item.id === recordId) ?? null;
+  return mine[0] ?? null;
+}
+
 export function EntryScreen() {
   const demo = useDemo();
+  const params = useLocalSearchParams<{ record?: string | string[] }>();
+  const recordId = routeRecordId(params.record);
   const [report, setReport] = useState<IngoingInspection | null>(null);
+  const [listed, setListed] = useState<LiveInspection | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [comments, setComments] = useState<Record<string, string>>({});
@@ -31,20 +48,34 @@ export function EntryScreen() {
   useEffect(() => {
     let cancelled = false;
     async function load() {
+      setLoading(true);
+      setError(null);
       try {
         const rows = await tenantApi.ingoingInspections();
         const mine = rows.filter((item) =>
           sameProperty(item, demo.propertyUuid, demo.property.title),
         );
-        const chosen = pickReport(mine);
-        if (!chosen) {
-          if (!cancelled) setReport(null);
+        const chosen = pickReport(mine, recordId);
+        if (chosen) {
+          const detail = await tenantApi.getIngoingInspection(chosen.id);
+          if (!cancelled) {
+            setReport(detail);
+            setListed(null);
+          }
           return;
         }
-        const detail = await tenantApi.getIngoingInspection(chosen.id);
-        if (!cancelled) setReport(detail);
+        if (!cancelled) {
+          setReport(null);
+          setListed(listedEntry(demo.inspections, recordId, demo.propertyUuid, demo.property.title));
+        }
       } catch (err) {
-        if (!cancelled) setError(err instanceof Error ? err.message : 'Could not load the entry report');
+        if (!cancelled) {
+          setReport(null);
+          setListed(listedEntry(demo.inspections, recordId, demo.propertyUuid, demo.property.title));
+          if (!listedEntry(demo.inspections, recordId, demo.propertyUuid, demo.property.title)) {
+            setError(err instanceof Error ? err.message : 'Could not load the entry report');
+          }
+        }
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -53,10 +84,11 @@ export function EntryScreen() {
     return () => {
       cancelled = true;
     };
-  }, [demo.property.title, demo.propertyUuid]);
+  }, [demo.inspections, demo.property.title, demo.propertyUuid, recordId]);
 
   const sections = report?.sections ?? [];
   const waiting = report?.status === 'awaiting_confirmation' && !report.tenantApproved && !report.tenantRejected;
+  const reportUrl = report?.reportUrl || listed?.reportUrl || null;
 
   async function feedback(section: IngoingSection, status: 'confirmed' | 'disputed') {
     if (!report || busy) return;
@@ -80,14 +112,30 @@ export function EntryScreen() {
     }
   }
 
+  function openReport() {
+    if (!reportUrl) return;
+    setError(null);
+    void Linking.openURL(reportUrl).catch(() => setError('Could not open this report'));
+  }
+
   return (
     <Screen>
       <BackButton />
       <Text style={styles.h2}>Entry condition report</Text>
       {loading ? <ActivityIndicator color={colors.green} /> : null}
       {error ? <Text style={styles.error}>{error}</Text> : null}
-      {!loading && !report ? (
+      {!loading && !report && !listed ? (
         <Notice>No entry report has been published.</Notice>
+      ) : null}
+      {!loading && !report && listed ? (
+        <>
+          <Text style={styles.muted}>{listed.address || 'This tenancy'}</Text>
+          <Card>
+            <Text style={styles.title}>{listed.title}</Text>
+            <Text style={styles.muted}>{[listed.when, listed.status].filter(Boolean).join(' · ')}</Text>
+          </Card>
+          {reportUrl ? <Button label="Open inspection report" onPress={openReport} /> : <Notice>No report file is on this inspection.</Notice>}
+        </>
       ) : null}
       {report ? (
         <>
@@ -97,8 +145,8 @@ export function EntryScreen() {
             <Text style={styles.muted}>
               {report.sectionCount} section{report.sectionCount === 1 ? '' : 's'} on the report
             </Text>
-            {report.reportUrl ? <Text style={styles.muted}>The report file is on this inspection.</Text> : null}
           </Card>
+          {reportUrl ? <Button label="Open inspection report" onPress={openReport} /> : null}
           {sections.map((section) => (
             <Card key={section.id}>
               <Text style={styles.title}>{section.room}</Text>

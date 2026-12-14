@@ -1,11 +1,11 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useRef, useState } from 'react';
+import { useRef, useState, type ReactElement } from 'react';
 import { ActivityIndicator, Image, Linking, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { formatDisplayDate, formatDisplayDateTime, routineSelfOpen } from '@/src/api/dates';
 import { inspectionPath, routeRecordId, type LiveMaintenance } from '@/src/api/load-account';
-import { captureEvidence, pickEvidenceMany } from '@/src/api/pick-evidence';
+import { captureEvidence, evidenceFromPhotoUri, pickEvidenceMany } from '@/src/api/pick-evidence';
 import { tenantApi, type EvidenceFile } from '@/src/api/tenant';
 import { useDemo } from '@/src/demo/store';
 import { messagePath, taskMessagePath } from '@/src/flows/messages';
@@ -13,6 +13,25 @@ import { colors } from '@/src/theme';
 import { DatePickerField } from '@/src/ui/date-picker-field';
 import { FlowTitle, PropertyChip } from '@/src/ui/flow-frame';
 import { BackButton, Button, Card, Choice, Field, Input, Notice, Screen, Tag, TaskHeader, Timeline, taskTone } from '@/src/ui/ui';
+
+type IssueCameraProps = {
+  visible: boolean;
+  remaining: number;
+  onClose: () => void;
+  onPhotos: (uris: string[]) => void;
+};
+
+/** The in-app camera needs the native module from a rebuilt app. Older installs keep the system camera. */
+let issueCameraView: ((props: IssueCameraProps) => ReactElement) | null | undefined;
+function loadIssueCamera(): ((props: IssueCameraProps) => ReactElement) | null {
+  if (issueCameraView !== undefined) return issueCameraView;
+  try {
+    issueCameraView = require('@/src/ui/issue-camera').IssueCamera as (props: IssueCameraProps) => ReactElement;
+  } catch {
+    issueCameraView = null;
+  }
+  return issueCameraView;
+}
 
 export { SelfInspectionScreen } from '@/src/flows/self-routine';
 export { EntryScreen } from '@/src/flows/ingoing-report';
@@ -89,6 +108,14 @@ export function InspectionScreen() {
         </View>
       )}
       {error ? <Text style={styles.error}>{error}</Text> : null}
+      {scheduled?.reportUrl ? (
+        <Button
+          label="Open inspection report"
+          onPress={() => {
+            void Linking.openURL(scheduled.reportUrl!).catch(() => setError('Could not open this report'));
+          }}
+        />
+      ) : null}
       <Timeline status={scheduled ? statusLabel(scheduled.status) : 'None scheduled'} />
       <Button
         label="Message your property manager"
@@ -307,6 +334,7 @@ export function ReportScreen() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [picking, setPicking] = useState(false);
+  const [cameraOpen, setCameraOpen] = useState(false);
   const [preview, setPreview] = useState<{ uri: string; index: number; video: boolean } | null>(null);
   const requestKey = useRef(`${Date.now()}-${Math.random().toString(36).slice(2)}`);
   const properties = demo.tenancies.filter((tenancy, index, all) => {
@@ -411,30 +439,55 @@ export function ReportScreen() {
         <View style={styles.photoDrop}>
           <Pressable
             accessibilityRole="button"
-            onPress={() => addPhotos(() => pickEvidenceMany(REPAIR_PHOTO_LIMIT - photos.length, { compress: true }), 'Could not open the photo library')}
+            onPress={() => {
+              if (picking || busy) return;
+              if (photos.length >= REPAIR_PHOTO_LIMIT) {
+                demo.notify('6 photos or videos is the maximum.');
+                return;
+              }
+              if (loadIssueCamera()) setCameraOpen(true);
+              else void addPhotos(async () => {
+                const file = await captureEvidence({ compress: true, imagesOnly: true });
+                return file ? [file] : [];
+              }, 'Could not open the camera');
+            }}
             style={styles.photoTap}
           >
             <Ionicons name="camera" size={22} color={colors.greenDark} />
             <View style={styles.photoHead}>
-              <Text style={styles.dropTitle}>{picking ? 'Opening…' : 'Add photo or video'}</Text>
+              <Text style={styles.dropTitle}>{picking ? 'Saving photo…' : 'Take photo'}</Text>
               <Text style={styles.photoLimit}>×{REPAIR_PHOTO_LIMIT}</Text>
             </View>
             <Text style={styles.muted}>
-              {photos.length}/{REPAIR_PHOTO_LIMIT}. Required. JPG, PNG or MP4.
+              {photos.length}/{REPAIR_PHOTO_LIMIT}. Required. Use 0.5x, 1x or 2x.
             </Text>
           </Pressable>
           <Pressable
             accessibilityRole="button"
-            onPress={() =>
-              addPhotos(async () => {
-                const file = await captureEvidence({ compress: true });
-                return file ? [file] : [];
-              }, 'Could not open the camera')
-            }
+            onPress={() => addPhotos(() => pickEvidenceMany(REPAIR_PHOTO_LIMIT - photos.length, { compress: true }), 'Could not open the photo library')}
           >
-            <Text style={styles.cameraLink}>Use photo</Text>
+            <Text style={styles.cameraLink}>Choose photo or video</Text>
           </Pressable>
         </View>
+        {cameraOpen
+          ? (() => {
+              const Camera = loadIssueCamera();
+              return Camera ? (
+                <Camera
+                  visible
+                  remaining={REPAIR_PHOTO_LIMIT - photos.length}
+                  onClose={() => setCameraOpen(false)}
+                  onPhotos={(uris) => {
+                    setCameraOpen(false);
+                    addPhotos(
+                      () => Promise.all(uris.map((uri, index) => evidenceFromPhotoUri(uri, photos.length + index))),
+                      'Could not save the photo',
+                    );
+                  }}
+                />
+              ) : null;
+            })()
+          : null}
         {photos.length > 0 ? (
           <View style={styles.thumbs}>
             {photos.map((file, index) => {

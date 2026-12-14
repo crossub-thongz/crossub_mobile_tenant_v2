@@ -70,6 +70,7 @@ export type LiveInspection = {
   flow: 'self' | 'in_person' | null;
   actionRequired: boolean;
   tenantAttendance: 'yes' | 'no' | null;
+  reportUrl: string | null;
 };
 export type LiveTenancy = {
   id: string;
@@ -251,7 +252,7 @@ export function routeRecordId(value: string | string[] | undefined): string | un
 
 /** The phone screen for one inspection, matching the tenant website's inspection links. */
 export function inspectionPath(type: string, id: string, selfInspectionId?: string | null): string {
-  if (type === INSPECTION_KIND.INGOING) return '/flow/entry';
+  if (type === INSPECTION_KIND.INGOING) return `/flow/entry?record=${encodeURIComponent(id)}`;
   if (type === INSPECTION_KIND.OUTGOING) return '/flow/final';
   if (type === INSPECTION_KIND.OPEN) return '/flow/open-inspection';
   if (type === INSPECTION_KIND.ROUTINE && selfInspectionId && id === selfInspectionId) {
@@ -462,6 +463,7 @@ function mapRoutineInspection(item: RoutineInspectionDto): LiveInspection {
     flow: item.flow,
     actionRequired: item.tenantActionRequired,
     tenantAttendance: item.tenantAttendance === 'yes' || item.tenantAttendance === 'no' ? item.tenantAttendance : null,
+    reportUrl: item.reportUrl ?? null,
   };
 }
 
@@ -779,6 +781,7 @@ export async function loadAccount(): Promise<LoadedAccount> {
         flow: null,
         actionRequired: false,
         tenantAttendance: null,
+        reportUrl: item.reportUrl ?? null,
       })),
     ],
     rentReviews: ownReviews.map((item) => mapReview(item, tenancy?.propertyAddress || '')),

@@ -113,6 +113,7 @@ export type InspectionDto = {
   propertyId: string | null;
   propertyAddress: string | null;
   scheduledDate: string | null;
+  reportUrl?: string | null;
 };
 
 export type RentReviewDto = {
@@ -208,6 +209,7 @@ export type RoutineInspectionDto = {
   tenantAttendance?: 'yes' | 'no' | null;
   propertyId: string;
   propertyAddress: string | null;
+  reportUrl?: string | null;
 };
 
 export type RoutineSelfArea = {
