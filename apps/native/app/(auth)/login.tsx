@@ -82,7 +82,7 @@ export default function LoginScreen() {
   return (
     <SafeAreaView style={styles.safe}>
       <Animated.View style={[styles.inner, liftStyle]}>
-          <Image source={require('@/assets/brand/logo.png')} style={styles.logo} />
+          <Image source={require('@/assets/brand/mark.png')} style={styles.logo} />
           <Text style={styles.title}>Your rental home, made simple.</Text>
           <Text style={styles.sub}>Sign in with the account from your tenancy invitation.</Text>
           <View style={styles.card}>
@@ -170,7 +170,7 @@ const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg },
   boot: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.bg },
   inner: { flex: 1, padding: 24, justifyContent: 'center', alignItems: 'center', gap: 8 },
-  logo: { width: 88, height: 88, borderRadius: 22, marginBottom: 8 },
+  logo: { width: 128, height: 128, borderRadius: 32, marginBottom: 8 },
   title: { color: colors.ink, fontSize: 28, fontWeight: '800', letterSpacing: -0.6, textAlign: 'center' },
   sub: { color: colors.muted, fontSize: 13, lineHeight: 18, textAlign: 'center', marginBottom: 8 },
   card: { alignSelf: 'stretch', backgroundColor: '#fff', borderRadius: 24, padding: 16, gap: 10 },
