@@ -1,19 +1,15 @@
 /**
- * The signed-in tenant's own records.
+ * The signed-in tenant's own rent reviews.
  *
- * The property's message list and rent reviews also hold the previous household.
- * A thread or notice stays only when it names this login. Matching every item on
- * the property showed the previous tenant's name and email.
+ * The property's review list also holds the previous household. A notice stays
+ * only when it names this login. Message threads are not filtered here: the
+ * messages API already returns this login's conversations, and comparing the
+ * login's name with the name on the message hid the inbox when the two differed.
  */
 
 export type SignedInTenant = {
   name: string;
   email: string;
-};
-
-type ThreadLike = {
-  participants?: string[] | null;
-  messages?: { from?: string | null }[] | null;
 };
 
 type ReviewEmail = {
@@ -42,12 +38,6 @@ function namesViewer(text: string | null | undefined, viewer: SignedInTenant): b
   const haystack = compact(raw);
   if (name.length < 3 || haystack.length < 3) return false;
   return haystack === name || haystack.includes(name);
-}
-
-export function threadIsForSignedInTenant(thread: ThreadLike, viewer: SignedInTenant): boolean {
-  if (!viewer.email.trim() && !viewer.name.trim()) return true;
-  if ((thread.participants ?? []).some((name) => namesViewer(name, viewer))) return true;
-  return (thread.messages ?? []).some((message) => namesViewer(message.from, viewer));
 }
 
 export function reviewIsForSignedInTenant(review: ReviewLike, viewer: SignedInTenant): boolean {

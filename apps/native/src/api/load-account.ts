@@ -6,7 +6,7 @@ import type { Property, Thread } from '@/src/demo/model';
 import type { RentReviewStatus } from '@/src/demo/tenancy-notices';
 import { ApiError } from '@/src/api/http';
 import { formatDisplayDate } from '@/src/api/dates';
-import { reviewIsForSignedInTenant, threadIsForSignedInTenant } from '@/src/api/current-household';
+import { reviewIsForSignedInTenant } from '@/src/api/current-household';
 import { toDisplayMessageText } from '@/src/api/message-text';
 import {
   tenantApi,
@@ -688,7 +688,9 @@ export async function loadAccount(): Promise<LoadedAccount> {
     .filter(Boolean)
     .join(' ');
   const viewer = { name: tenantName, email: profile.value?.email?.trim() || '' };
-  const ownThreads = messages.value.filter((thread) => threadIsForSignedInTenant(thread, viewer));
+  // The messages API already returns only this login's threads. A second check against
+  // the account's first and last name hid those threads whenever that name was not the
+  // same string as the person on the message, so the All tab was empty.
   const ownReviews = reviews.value.filter((item) => reviewIsForSignedInTenant(item, viewer));
   const review = ownReviews.find((item) => item.waitingFor === 'TENANT') ?? ownReviews[0] ?? null;
 
@@ -705,7 +707,7 @@ export async function loadAccount(): Promise<LoadedAccount> {
     paymentCycle: tenancy?.paymentCycle ?? null,
     paymentReference: tenancy?.paymentReference || '',
     maintenance: maintenance.value.map(mapMaintenance),
-    threads: ownThreads.map((item) => ({
+    threads: messages.value.map((item) => ({
       id: item.id,
       category: threadCategory(item.department),
       subject: item.subject,
