@@ -51,6 +51,7 @@ export function Screen({
           {back != null ? (
             <View style={styles.backBar}>
               <BackButton fallback={back} pinned />
+              <HeaderTools />
             </View>
           ) : null}
           {tabHeader ? (
@@ -108,27 +109,33 @@ export function Screen({
   );
 }
 
-function TabHeaderView({ kicker, title, pinned = false }: { kicker: string; title: string; pinned?: boolean }) {
+function HeaderTools() {
   const router = useRouter();
   const unreadNotices = useDemo().notices.some((item) => !item.read);
+  return (
+    <View style={styles.headerTools}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Notifications"
+        onPress={() => router.push('/flow/notifications')}
+        style={styles.iconBtn}
+      >
+        <Ionicons name="notifications-outline" size={18} color={colors.ink} />
+        {unreadNotices ? <View style={styles.badge} /> : null}
+      </Pressable>
+      <AppMenuButton />
+    </View>
+  );
+}
+
+function TabHeaderView({ kicker, title, pinned = false }: { kicker: string; title: string; pinned?: boolean }) {
   return (
     <View style={[styles.top, pinned && styles.topPinned]}>
       <View style={styles.grow}>
         {kicker ? <Text style={styles.kicker}>{kicker}</Text> : null}
         <Text style={styles.h1}>{title}</Text>
       </View>
-      <View style={styles.headerTools}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Notifications"
-          onPress={() => router.push('/flow/notifications')}
-          style={styles.iconBtn}
-        >
-          <Ionicons name="notifications-outline" size={18} color={colors.ink} />
-          {unreadNotices ? <View style={styles.badge} /> : null}
-        </Pressable>
-        <AppMenuButton />
-      </View>
+      <HeaderTools />
     </View>
   );
 }
@@ -394,7 +401,7 @@ const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg },
   fill: { flex: 1 },
   footer: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 8, backgroundColor: colors.bg },
-  backBar: { paddingHorizontal: 20, paddingTop: 16, paddingBottom: 4, backgroundColor: colors.bg },
+  backBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, paddingTop: 16, paddingBottom: 4, backgroundColor: colors.bg },
   headerBar: { paddingHorizontal: 20, paddingTop: 16, paddingBottom: 4, backgroundColor: colors.bg },
   scroll: { padding: 20, gap: 12 },
   scrollWithBack: { paddingTop: 8 },

@@ -768,47 +768,43 @@ function repairStage(job: LiveMaintenance): number {
 function repairTimeline(job: LiveMaintenance): { key: string; title: string; body?: string; when: string; done: boolean }[] {
   const status = job.status.toUpperCase();
   const stage = repairStage(job);
-  const events: { key: string; title: string; body?: string; when: string; done: boolean }[] = [];
-  if (job.createdAt || job.type === 'TENANT_REQUEST') {
-    events.push({
+  const cancelled = status === 'CANCELLED';
+  const completed = stage >= 6;
+  const workIssued =
+    stage >= 4 ||
+    Boolean(job.handymanName || job.handymanPhone || job.handymanEmail);
+  const inProgress = stage >= 1 || workIssued || completed;
+  const steps: { key: string; title: string; body?: string; when: string; done: boolean }[] = [
+    {
       key: 'created',
       title: 'Task created',
       body: job.type === 'TENANT_REQUEST' ? 'Submitted via tenant portal.' : undefined,
       when: job.createdAt ? formatDisplayDateTime(job.createdAt) : '',
-      done: stage >= 1 || status === 'CANCELLED',
-    });
-  }
-  if (stage >= 1) {
-    events.push({
+      done: true,
+    },
+    {
       key: 'progress',
       title: 'In progress',
       when: '',
-      done: stage >= 4,
-    });
-  }
-  if (stage >= 4) {
-    events.push({
+      done: inProgress,
+    },
+    {
       key: 'work-order',
       title: 'Work order issued',
       when: '',
-      done: stage >= 6,
-    });
-  }
-  if (stage >= 6) {
-    events.push({
+      done: workIssued || completed,
+    },
+    {
       key: 'completed',
       title: 'Work completed',
-      when: job.completedDate ? formatDisplayDateTime(job.completedDate) : '',
-      done: true,
-    });
+      when: completed && job.completedDate ? formatDisplayDateTime(job.completedDate) : '',
+      done: completed,
+    },
+  ];
+  if (cancelled) {
+    steps.push({ key: 'cancelled', title: 'Cancelled', when: '', done: true });
   }
-  if (status === 'CANCELLED') {
-    events.push({ key: 'cancelled', title: 'Cancelled', when: '', done: true });
-  }
-  if (events.length === 0) {
-    events.push({ key: 'status', title: statusLabel(job.status), when: '', done: false });
-  }
-  return events;
+  return steps;
 }
 
 function repairTask(item: LiveMaintenance): 'Action required' | 'In progress' | 'Completed' {
@@ -929,9 +925,9 @@ export function MaintenanceScreen() {
             <Text style={styles.sectionLabel}>Timeline</Text>
             {repairTimeline(job).map((event) => (
               <View key={event.key} style={styles.event}>
-                <Ionicons name={event.done ? 'checkmark-circle' : 'ellipse-outline'} size={18} color={event.done ? colors.green : colors.muted} />
+                <Ionicons name={event.done ? 'checkmark-circle' : 'ellipse-outline'} size={18} color={event.done ? colors.green : '#c5cfc8'} />
                 <View style={styles.grow}>
-                  <Text style={styles.title}>{event.title}</Text>
+                  <Text style={event.done ? styles.title : styles.titlePending}>{event.title}</Text>
                   {event.body ? <Text style={styles.muted}>{event.body}</Text> : null}
                 </View>
                 {event.when ? <Text style={styles.reported}>{event.when}</Text> : null}
@@ -1016,6 +1012,7 @@ const styles = StyleSheet.create({
   reported: { flexShrink: 0, color: colors.muted, fontSize: 12, textAlign: 'right' },
   event: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
   title: { color: colors.ink, fontSize: 16, fontWeight: '700' },
+  titlePending: { color: '#9aa8a1', fontSize: 16, fontWeight: '600' },
   muted: { color: colors.muted, fontSize: 12, lineHeight: 18 },
   body: { color: colors.ink, fontSize: 14, lineHeight: 20 },
   stack: { gap: 8 },

@@ -65,18 +65,24 @@ export default function PaymentsScreen() {
       ) : null}
       {amountDue != null ? (
         <Card>
-          <Text style={styles.kicker}>Pay rent</Text>
+          <Text style={styles.kicker}>{showsLedger ? 'Pay rent' : 'Rent'}</Text>
           <Text style={styles.amount}>{money(amountDue)}</Text>
-          <Text style={styles.muted}>
-            {arrears
-              ? 'Counted from the paid-to date and the rent on the lease. The ledger does not post this figure.'
-              : `Suggested payment — one ${cycleUnit(cycle)} at the current rent`}
-          </Text>
-          <Text style={styles.muted}>Reference: {paymentReference}</Text>
+          {showsLedger ? (
+            <>
+              <Text style={styles.muted}>
+                {arrears
+                  ? 'Counted from the paid-to date and the rent on the lease. The ledger does not post this figure.'
+                  : `Suggested payment — one ${cycleUnit(cycle)} at the current rent`}
+              </Text>
+              <Text style={styles.muted}>Reference: {paymentReference}</Text>
+            </>
+          ) : (
+            <Text style={styles.muted}>{cycle === 'monthly' ? 'Monthly' : cycle === 'fortnightly' ? 'Fortnightly' : 'Weekly'}</Text>
+          )}
         </Card>
       ) : (
         <Card>
-          <Text style={styles.title}>Pay rent</Text>
+          <Text style={styles.title}>{showsLedger ? 'Pay rent' : 'Rent'}</Text>
           <Text style={styles.muted}>No active lease.</Text>
         </Card>
       )}
@@ -103,7 +109,7 @@ export default function PaymentsScreen() {
         </>
       )}
 
-      {current && propertyUuid ? (
+      {showsLedger && current && propertyUuid ? (
         <Card>
           <Text style={styles.kicker}>I've paid</Text>
           <Text style={styles.title}>Tell accounting which payment you made</Text>
@@ -183,13 +189,17 @@ export default function PaymentsScreen() {
         </Card>
       ) : null}
 
-      <Section title="Payment instructions" />
-      <Card>
-        <Text style={styles.title}>Bank transfer</Text>
-        <Text style={styles.muted}>Use the account on your rent invoice. Quote this reference on the transfer.</Text>
-        <Text style={styles.muted}>Reference</Text>
-        <Text style={styles.title}>{paymentReference}</Text>
-      </Card>
+      {showsLedger ? (
+        <>
+          <Section title="Payment instructions" />
+          <Card>
+            <Text style={styles.title}>Bank transfer</Text>
+            <Text style={styles.muted}>Use the account on your rent invoice. Quote this reference on the transfer.</Text>
+            <Text style={styles.muted}>Reference</Text>
+            <Text style={styles.title}>{paymentReference}</Text>
+          </Card>
+        </>
+      ) : null}
     </Screen>
   );
 }

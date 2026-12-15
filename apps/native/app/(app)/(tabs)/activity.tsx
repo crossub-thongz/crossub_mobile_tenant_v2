@@ -14,7 +14,7 @@ import { Card, Screen, TabHeader, Tag } from '@/src/ui/ui';
 
 const FILTERS: { id: ActivityFilter; label: string }[] = [
   { id: 'All', label: 'All' },
-  { id: 'Upcoming', label: 'Upcoming' },
+  { id: 'Open', label: 'Open' },
   { id: 'Completed', label: 'Completed' },
 ];
 const CLOSED_INSPECTION = new Set(['COMPLETED', 'PUBLISHED', 'CANCELLED']);
@@ -40,12 +40,14 @@ function tone(status: CaseStatus): 'red' | 'amber' | 'green' {
 }
 
 function bucket(status: CaseStatus): Exclude<ActivityFilter, 'All'> {
-  return status === 'Completed' ? 'Completed' : 'Upcoming';
+  return status === 'Completed' ? 'Completed' : 'Open';
 }
 
 function selectedFilter(value: string): ActivityFilter {
-  if (value === 'Upcoming' || value === 'Completed' || value === 'All') return value;
-  if (value === 'Action required' || value === 'In progress') return 'Upcoming';
+  if (value === 'Open' || value === 'Upcoming' || value === 'Completed' || value === 'All') {
+    return value === 'Upcoming' ? 'Open' : value;
+  }
+  if (value === 'Action required' || value === 'In progress') return 'Open';
   return 'All';
 }
 
@@ -245,7 +247,7 @@ export default function ActivityScreen() {
         </Pressable>
       </View>
       {visible.length === 0 ? (
-        <Text style={styles.empty}>{chosen.length === 0 ? 'Choose a category in the filter.' : `Nothing in ${filter.toLowerCase()} for this tenancy.`}</Text>
+        <Text style={styles.empty}>{chosen.length === 0 ? 'Choose a category in the filter.' : filter === 'Open' ? 'Nothing open for this tenancy.' : `Nothing in ${filter.toLowerCase()} for this tenancy.`}</Text>
       ) : null}
       {visible.map((item) => (
         <Card key={item.key} onPress={() => router.push(item.href)}>

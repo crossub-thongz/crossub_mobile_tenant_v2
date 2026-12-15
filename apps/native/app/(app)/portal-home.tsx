@@ -163,15 +163,14 @@ export default function PortalHomeScreen({ tab = false }: { tab?: boolean }) {
       : []),
   ];
 
-  const slides: { id: string; title: string; meta: string; value: string; action: string; href: Href }[] = [];
+  const slides: { id: string; title: string; meta: string; value: string; action?: string; href?: Href }[] = [];
   if (arrears) {
     slides.push({
       id: 'arrears',
       title: 'Rent past the paid-to date',
       meta: `Due on ${arrears.paidToLabel}`,
       value: money(arrears.outstanding),
-      action: 'Pay now',
-      href: '/payments',
+      ...(showsLedger ? { action: 'Pay now', href: '/payments' as Href } : {}),
     });
   }
   if (demo.terminationStarted && demo.vacating) {
@@ -190,8 +189,7 @@ export default function PortalHomeScreen({ tab = false }: { tab?: boolean }) {
       title: 'Next rent payment',
       meta: cycleLabel(cycle),
       value: money(rentAmount),
-      action: 'Pay now',
-      href: showsLedger ? '/payments' : '/flow/rent-details',
+      ...(showsLedger ? { action: 'Pay now', href: '/payments' as Href } : {}),
     });
   }
   for (const item of attention) {
@@ -260,21 +258,36 @@ export default function PortalHomeScreen({ tab = false }: { tab?: boolean }) {
         <>
           <Text style={styles.section}>Needs Your Attention</Text>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.slideRow}>
-            {slides.map((slide) => (
-              <Pressable key={slide.id} accessibilityRole="button" onPress={() => router.push(slide.href)} style={styles.alert}>
-                <Text style={styles.alertTitle}>{slide.title}</Text>
-                <View style={styles.alertBody}>
-                  <View style={styles.flex}>
-                    {slide.meta ? <Text style={styles.alertMeta}>{slide.meta}</Text> : null}
-                    <Text style={styles.alertValue}>{slide.value}</Text>
+            {slides.map((slide) => {
+              const body = (
+                <>
+                  <Text style={styles.alertTitle}>{slide.title}</Text>
+                  <View style={styles.alertBody}>
+                    <View style={styles.flex}>
+                      {slide.meta ? <Text style={styles.alertMeta}>{slide.meta}</Text> : null}
+                      <Text style={styles.alertValue}>{slide.value}</Text>
+                    </View>
+                    {slide.action && slide.href ? (
+                      <>
+                        <View style={styles.pay}>
+                          <Text style={styles.payText}>{slide.action}</Text>
+                        </View>
+                        <Ionicons name="chevron-forward" size={16} color="#fff" />
+                      </>
+                    ) : null}
                   </View>
-                  <View style={styles.pay}>
-                    <Text style={styles.payText}>{slide.action}</Text>
-                  </View>
-                  <Ionicons name="chevron-forward" size={16} color="#fff" />
+                </>
+              );
+              return slide.href ? (
+                <Pressable key={slide.id} accessibilityRole="button" onPress={() => router.push(slide.href!)} style={styles.alert}>
+                  {body}
+                </Pressable>
+              ) : (
+                <View key={slide.id} style={styles.alert}>
+                  {body}
                 </View>
-              </Pressable>
-            ))}
+              );
+            })}
           </ScrollView>
         </>
       ) : null}
