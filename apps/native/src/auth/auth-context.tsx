@@ -1,7 +1,15 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 
-import { loadStoredUser } from '@/src/auth/session';
+import { refreshStoredSessionResult } from '@/src/api/client';
 import { loginWithPassword, logoutRequest } from '@/src/api/auth';
+import {
+  accessTokenCurrent,
+  clearSession,
+  getAccessToken,
+  getRefreshToken,
+  loadStoredUser,
+  mirrorSessionFile,
+} from '@/src/auth/session';
 import type { AuthUser } from '@/src/auth/types';
 import { unregisterTenantPush } from '@/src/push/register-push';
 
@@ -22,12 +30,49 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null);
 
   useEffect(() => {
-    loadStoredUser()
-      .then((stored) => {
+    let cancelled = false;
+    (async () => {
+      const stored = await loadStoredUser().catch(() => null);
+      const access = await getAccessToken().catch(() => null);
+      const refresh = await getRefreshToken().catch(() => null);
+      if (cancelled) return;
+      if (!stored && !refresh) {
+        setStatus('guest');
+        return;
+      }
+      // A still-valid access token is enough. Refreshing on every open rotates the
+      // login and can sign the tenant out when a second refresh races the first.
+      if (stored && accessTokenCurrent(access)) {
+        await mirrorSessionFile();
+        if (cancelled) return;
         setUser(stored);
-        setStatus(stored ? 'authed' : 'guest');
-      })
-      .catch(() => setStatus('guest'));
+        setStatus('authed');
+        return;
+      }
+      if (!refresh) {
+        setUser(null);
+        setStatus('guest');
+        return;
+      }
+      const result = await refreshStoredSessionResult();
+      if (cancelled) return;
+      if (result === 'invalid') {
+        await clearSession();
+        setUser(null);
+        setStatus('guest');
+        return;
+      }
+      const next = (await loadStoredUser().catch(() => null)) ?? stored;
+      if (next) await mirrorSessionFile();
+      if (cancelled) return;
+      setUser(next);
+      setStatus(next ? 'authed' : 'guest');
+    })().catch(() => {
+      if (!cancelled) setStatus('guest');
+    });
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   const login = useCallback(async (nextEmail: string, password: string) => {

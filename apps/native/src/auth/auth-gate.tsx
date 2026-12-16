@@ -1,7 +1,7 @@
 import Constants from 'expo-constants';
 import { Stack, useRouter, useSegments } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { useAuth } from '@/src/auth/auth-context';
@@ -14,7 +14,7 @@ export function AuthGate() {
   const router = useRouter();
   const [locked, setLocked] = useState(false);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (status === 'loading') return;
     const path = segments.join('/');
     const inAuth = segments[0] === '(auth)' || /^(login|forgot-password|reset-password|invite)(\/|$)/.test(path);
@@ -37,15 +37,21 @@ export function AuthGate() {
     };
   }, [status]);
 
+  if (status === 'loading') {
+    return (
+      <View style={styles.root}>
+        <StatusBar style="dark" />
+        <View style={styles.boot}>
+          <ActivityIndicator color={colors.green} />
+        </View>
+      </View>
+    );
+  }
+
   return (
     <View style={styles.root}>
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }} />
       <StatusBar style="dark" />
-      {status === 'loading' ? (
-        <View style={styles.boot}>
-          <ActivityIndicator color={colors.green} />
-        </View>
-      ) : null}
       {locked ? (
         <View style={styles.boot}>
           <Text style={styles.lockTitle}>Unlock {Constants.expoConfig?.name ?? 'CROSSUB'}</Text>

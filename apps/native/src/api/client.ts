@@ -28,31 +28,44 @@ function isAuthUrl(url: string): boolean {
   return /\/auth\/(login|login-with-token|refresh|logout|forgot-password|reset-password)(\?|$)/.test(url);
 }
 
-let refreshInFlight: Promise<boolean> | null = null;
+export type RefreshResult = 'ok' | 'invalid' | 'offline';
 
-export async function refreshStoredSession(): Promise<boolean> {
+let refreshInFlight: Promise<RefreshResult> | null = null;
+
+/** One refresh at a time. A network failure is not an expired login. */
+export async function refreshStoredSessionResult(): Promise<RefreshResult> {
   if (!refreshInFlight) {
-    refreshInFlight = (async (): Promise<boolean> => {
+    refreshInFlight = (async (): Promise<RefreshResult> => {
       const refreshToken = await getRefreshToken();
-      if (!refreshToken) return false;
-      const res = await fetch(`${getV1BaseUrl()}/auth/refresh`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-        body: JSON.stringify({ refreshToken }),
-      });
-      if (!res.ok) return false;
+      if (!refreshToken) return 'invalid';
+      let res: Response;
+      try {
+        res = await fetch(`${getV1BaseUrl()}/auth/refresh`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+          body: JSON.stringify({ refreshToken }),
+        });
+      } catch {
+        return 'offline';
+      }
+      if (res.status === 401 || res.status === 403) return 'invalid';
+      if (!res.ok) return 'offline';
       const body = (await res.json()) as { accessToken?: string; refreshToken?: string; user?: unknown };
-      if (!body.accessToken || !body.refreshToken) return false;
+      if (!body.accessToken || !body.refreshToken) return 'invalid';
       await saveSession(
         { accessToken: body.accessToken, refreshToken: body.refreshToken },
         parseAuthUser(body.user),
       );
-      return true;
+      return 'ok';
     })().finally(() => {
       refreshInFlight = null;
     });
   }
   return refreshInFlight;
+}
+
+export async function refreshStoredSession(): Promise<boolean> {
+  return (await refreshStoredSessionResult()) === 'ok';
 }
 
 async function refreshSession(): Promise<boolean> {
