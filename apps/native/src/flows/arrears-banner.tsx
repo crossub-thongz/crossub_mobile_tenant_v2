@@ -8,7 +8,7 @@ import { colors } from '@/src/theme';
 
 export function useRentArrears() {
   const demo = useDemo();
-  if (!demo.scenario.ledger || !demo.ledgerConnected || demo.property.rent <= 0) return null;
+  if (!demo.accountingKnown || !demo.scenario.ledger || !demo.ledgerConnected || demo.property.rent <= 0) return null;
   return arrearsFromPaidTo({
     rentPaidToIso: demo.rentPaidToIso,
     weeklyRent: demo.property.rent,

@@ -1,3 +1,4 @@
+import * as DocumentPicker from 'expo-document-picker';
 import * as FileSystem from 'expo-file-system/legacy';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
@@ -170,4 +171,28 @@ export async function captureEvidenceBatch(limit: number, options?: PickOptions)
     if (isVideo(asset)) break;
   }
   return files;
+}
+
+/** JPG, PNG or PDF for a payment proof. */
+export async function pickPaymentProof(): Promise<EvidenceFile | null> {
+  const result = await DocumentPicker.getDocumentAsync({
+    type: ['image/jpeg', 'image/png', 'application/pdf'],
+    copyToCacheDirectory: true,
+    multiple: false,
+  });
+  if (result.canceled || result.assets.length === 0) return null;
+  const asset = result.assets[0];
+  const name = asset.name || 'proof';
+  const mimeType = asset.mimeType || (/\.pdf$/i.test(name) ? 'application/pdf' : 'image/jpeg');
+  if (!/\.(png|jpe?g|pdf)$/i.test(name) && !['image/jpeg', 'image/png', 'application/pdf'].includes(mimeType)) {
+    throw new Error('Choose a JPG, PNG or PDF.');
+  }
+  const contentBase64 = await FileSystem.readAsStringAsync(asset.uri, { encoding: FileSystem.EncodingType.Base64 });
+  return {
+    fileName: name,
+    mimeType,
+    contentBase64,
+    sizeBytes: asset.size ?? undefined,
+    previewUri: asset.uri,
+  };
 }

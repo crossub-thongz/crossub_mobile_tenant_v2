@@ -13,6 +13,19 @@ import { sliceSource, type SliceName } from '@/src/ui/slice';
 const BackBarContext = createContext<((fallback: Href | null) => void) | null>(null);
 export const TabSwipeContext = createContext<RefObject<GestureType | undefined> | null>(null);
 const TabHeaderContext = createContext<((header: { kicker: string; title: string } | null) => void) | null>(null);
+const HeaderSwitchContext = createContext<(handler: (() => void) | null) => void>(() => {});
+
+/** Top-right control. Four arrows mean this screen can switch to another view. */
+export function HeaderSwitch({ onPress }: { onPress: () => void }) {
+  const register = useContext(HeaderSwitchContext);
+  const onPressRef = useRef(onPress);
+  onPressRef.current = onPress;
+  useLayoutEffect(() => {
+    register(() => onPressRef.current());
+    return () => register(null);
+  }, [register]);
+  return null;
+}
 
 export function Screen({
   children,
@@ -46,17 +59,27 @@ export function Screen({
   const claim = useMemo(() => (fallback: Href | null) => setBack(fallback), []);
   const swipe = useContext(TabSwipeContext);
   const claimHeader = useMemo(() => (header: { kicker: string; title: string } | null) => setTabHeader(header), []);
+  const switchRef = useRef<(() => void) | null>(null);
+  const [showSwitch, setShowSwitch] = useState(false);
+  const registerSwitch = useMemo(
+    () => (handler: (() => void) | null) => {
+      switchRef.current = handler;
+      setShowSwitch((current) => (current === Boolean(handler) ? current : Boolean(handler)));
+    },
+    [],
+  );
   const frame = (
-        <SafeAreaView style={[styles.safe, background ? { backgroundColor: background } : null]} edges={tab ? ['top'] : ['top', 'bottom']}>
+    <HeaderSwitchContext.Provider value={registerSwitch}>
+    <SafeAreaView style={[styles.safe, background ? { backgroundColor: background } : null]} edges={tab ? ['top'] : ['top', 'bottom']}>
           {back != null ? (
             <View style={styles.backBar}>
               <BackButton fallback={back} pinned />
-              <HeaderTools />
+              <HeaderTools showSwitch={showSwitch} onSwitch={() => switchRef.current?.()} />
             </View>
           ) : null}
           {tabHeader ? (
             <View style={styles.headerBar}>
-              <TabHeaderView kicker={tabHeader.kicker} title={tabHeader.title} pinned />
+              <TabHeaderView kicker={tabHeader.kicker} title={tabHeader.title} pinned showSwitch={showSwitch} onSwitch={() => switchRef.current?.()} />
             </View>
           ) : null}
           {tab ? (
@@ -93,6 +116,7 @@ export function Screen({
           )}
           {footer ? <View style={styles.footer}>{footer}</View> : null}
         </SafeAreaView>
+    </HeaderSwitchContext.Provider>
   );
   return (
     <BackBarContext.Provider value={claim}>
@@ -109,11 +133,16 @@ export function Screen({
   );
 }
 
-function HeaderTools() {
+function HeaderTools({ showSwitch = false, onSwitch }: { showSwitch?: boolean; onSwitch?: () => void }) {
   const router = useRouter();
   const unreadNotices = useDemo().notices.some((item) => !item.read);
   return (
     <View style={styles.headerTools}>
+      {showSwitch ? (
+        <Pressable accessibilityRole="button" accessibilityLabel="Demo options" onPress={onSwitch} style={styles.iconBtn}>
+          <Ionicons name="move-outline" size={18} color={colors.ink} />
+        </Pressable>
+      ) : null}
       <Pressable
         accessibilityRole="button"
         accessibilityLabel="Notifications"
@@ -128,14 +157,26 @@ function HeaderTools() {
   );
 }
 
-function TabHeaderView({ kicker, title, pinned = false }: { kicker: string; title: string; pinned?: boolean }) {
+function TabHeaderView({
+  kicker,
+  title,
+  pinned = false,
+  showSwitch = false,
+  onSwitch,
+}: {
+  kicker: string;
+  title: string;
+  pinned?: boolean;
+  showSwitch?: boolean;
+  onSwitch?: () => void;
+}) {
   return (
     <View style={[styles.top, pinned && styles.topPinned]}>
       <View style={styles.grow}>
         {kicker ? <Text style={styles.kicker}>{kicker}</Text> : null}
         <Text style={styles.h1}>{title}</Text>
       </View>
-      <HeaderTools />
+      <HeaderTools showSwitch={showSwitch} onSwitch={onSwitch} />
     </View>
   );
 }

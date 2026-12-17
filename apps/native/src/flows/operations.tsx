@@ -388,6 +388,16 @@ export function ReportScreen() {
       .finally(() => setBusy(false));
   }
 
+  if (properties.length === 0) {
+    return (
+      <Screen>
+        <BackButton />
+        <FlowTitle title="Log a repair" />
+        <Notice>A repair can be lodged only for an active tenancy. This account has no current property.</Notice>
+      </Screen>
+    );
+  }
+
   return (
     <Screen
       avoidKeyboard
@@ -402,7 +412,6 @@ export function ReportScreen() {
       <FlowTitle title="Log a repair" />
       <PropertyChip address={selectedProperty?.address} />
       <Card>
-        {properties.length === 0 ? <Notice>No current property is on this account.</Notice> : null}
         {properties.length > 1 && !selectedPropertyId ? (
           <Field label="Which property?">
             <View style={styles.stack}>

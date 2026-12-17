@@ -32,6 +32,9 @@ export type TenancyDto = {
   paymentCycle: string | null;
   rentPaidTo: string | null;
   paymentReference: string | null;
+  rentAccountName?: string | null;
+  rentAccountBsb?: string | null;
+  rentAccountNumber?: string | null;
   vacateDate?: string | null;
   nextRoutineInspectionAt?: string | null;
   nextRentReviewAt?: string | null;

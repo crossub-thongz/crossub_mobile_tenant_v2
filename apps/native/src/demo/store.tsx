@@ -65,6 +65,9 @@ type DemoState = {
   rentPaidToIso: string | null;
   paymentCycle: string | null;
   paymentReference: string;
+  rentAccountName: string;
+  rentAccountBsb: string;
+  rentAccountNumber: string;
   rentPaymentNote: { amount: number; at: string } | null;
   ledger: LiveLedgerRow[];
   documents: LiveDocument[];
@@ -177,7 +180,7 @@ const initialState: DemoState = {
   accountingKnown: false,
   propertyId: 'berry',
   activityFilter: 'All',
-  inboxFilter: 'Unread',
+  inboxFilter: 'All',
   inspectionConfirmed: false,
   renewalResponded: false,
   cleaning: null,
@@ -194,6 +197,9 @@ const initialState: DemoState = {
   rentPaidToIso: null,
   paymentCycle: null,
   paymentReference: '',
+  rentAccountName: '',
+  rentAccountBsb: '',
+  rentAccountNumber: '',
   rentPaymentNote: null,
   ledger: [],
   documents: [],

@@ -10,6 +10,7 @@ import { cycleAmount, normalizeCycle } from '@/src/api/rent';
 import { useAuth } from '@/src/auth/auth-context';
 import { money } from '@/src/demo/model';
 import { colors } from '@/src/theme';
+import { PropertySwitchBar } from '@/src/ui/property-switch-bar';
 import { useDemo } from '@/src/demo/store';
 import { useRentArrears } from '@/src/flows/arrears-banner';
 import { AppMenuButton } from '@/src/ui/app-menu';
@@ -63,9 +64,7 @@ export default function PortalHomeScreen({ tab = false }: { tab?: boolean }) {
   const cycle = normalizeCycle(demo.paymentCycle ?? demo.property.frequency);
   const rentAmount = arrears?.outstanding ?? (demo.property.rent > 0 ? cycleAmount(demo.property.rent, cycle) : 0);
   const accountsRent = demo.scenario.ledger;
-  const showsLedger = accountsRent && demo.ledgerConnected && demo.current;
-  const canSwitchProperty = demo.tenancies.filter((item) => item.current).length > 1;
-
+  const showsLedger = demo.accountingKnown && accountsRent && demo.ledgerConnected && demo.current;
   const attention: { id: string; icon: IonName; title: string; subtitle: string; href: Href }[] = [];
   if (demo.routineAction) {
     const routine = demo.routineAction;
@@ -213,32 +212,14 @@ export default function PortalHomeScreen({ tab = false }: { tab?: boolean }) {
           </Pressable>
           <AppMenuButton />
         </View>
-        <Pressable
-          accessibilityRole={canSwitchProperty || !demo.current ? 'button' : 'text'}
-          accessibilityLabel={canSwitchProperty ? 'Change property' : undefined}
-          onPress={
-            canSwitchProperty
-              ? () => router.push('/flow/properties')
-              : !demo.current
-                ? () => router.push('/listings')
-                : undefined
-          }
-          style={[styles.address, canSwitchProperty && styles.addressSwitch]}
-        >
-          <Ionicons name="business" size={16} color={canSwitchProperty ? colors.greenDark : colors.green} />
-          <View style={styles.flex}>
-            <Text style={[styles.addressKicker, canSwitchProperty && styles.addressKickerSwitch]}>{canSwitchProperty ? 'Switch property' : 'Current address'}</Text>
-            <Text style={styles.addressTitle} numberOfLines={2}>{demo.current ? demo.property.title : 'No property linked'}</Text>
-          </View>
-          {canSwitchProperty ? (
-            <View style={styles.change}>
-              <Ionicons name="swap-horizontal" size={14} color="#fff" />
-              <Text style={styles.changeText}>Change</Text>
-            </View>
-          ) : !demo.current ? (
+        {demo.tenancies.some((item) => item.current) ? (
+          <PropertySwitchBar />
+        ) : (
+          <Pressable accessibilityRole="button" onPress={() => router.push('/listings')} style={styles.address}>
+            <Text style={styles.addressTitle}>No property linked</Text>
             <Ionicons name="chevron-down" size={16} color={colors.muted} />
-          ) : null}
-        </Pressable>
+          </Pressable>
+        )}
       </View>
 
       <Text style={styles.section}>Quick Actions</Text>

@@ -31,7 +31,7 @@ export default function ForgotPasswordScreen() {
       </Link>
       <Text style={styles.title}>Forgot password?</Text>
       <Text style={styles.body}>
-        Enter the email on your tenancy. We'll send a reset link.
+        Enter the email on your tenancy. If you have never set a password, this sends a new invitation. If you already have one, it sends a reset link.
       </Text>
       {sent ? (
         <>

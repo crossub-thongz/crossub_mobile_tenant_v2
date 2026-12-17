@@ -11,6 +11,10 @@ const PROBLEM = {
     title: 'This link has already been used',
     body: 'The password was already reset with this link. Sign in with that password, or request a new link.',
   },
+  expired: {
+    title: 'This link has expired',
+    body: 'It cannot be used again. Request a new link. A first-time invitation lasts 72 hours, and a password reset lasts 24 hours. The account stays inactive until a first-time password is set.',
+  },
   invalid: {
     title: 'This reset link is invalid',
     body: 'Request a new reset link to choose a password.',
@@ -24,7 +28,7 @@ export default function ResetPasswordScreen() {
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
   const [error, setError] = useState<string | null>(null);
-  const [problem, setProblem] = useState<'used' | 'invalid' | null>(linkToken ? null : 'invalid');
+  const [problem, setProblem] = useState<'used' | 'expired' | 'invalid' | null>(linkToken ? null : 'invalid');
 
   useEffect(() => {
     if (!linkToken) return;
@@ -46,7 +50,9 @@ export default function ResetPasswordScreen() {
       .then(() => router.dismissTo('/login'))
       .catch((err) => {
         const message = err instanceof Error ? err.message : 'Could not reset the password';
-        if (message.toLowerCase().includes('used')) setProblem('used');
+        const lower = message.toLowerCase();
+        if (lower.includes('expired')) setProblem('expired');
+        else if (lower.includes('used')) setProblem('used');
         else setError(message);
       });
     };

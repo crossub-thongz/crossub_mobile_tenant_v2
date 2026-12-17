@@ -2,7 +2,7 @@ import { useLocalSearchParams } from 'expo-router';
 import type { ComponentType } from 'react';
 import { Text } from 'react-native';
 
-import { AgreementScreen, ChangePasswordScreen, HouseholdScreen, DocumentsScreen, LeaseScreen, NotificationSettingsScreen, PersonalScreen, PropertiesScreen, SecurityScreen, SessionsScreen, TenancyScreen } from '@/src/flows/account';
+import { AgreementScreen, ChangePasswordScreen, HouseholdScreen, DocumentsScreen, LeaseScreen, NotificationSettingsScreen, PersonalScreen, PreviousPropertyScreen, PropertiesScreen, SecurityScreen, SessionsScreen, TenancyScreen } from '@/src/flows/account';
 import { CleaningScreen, FinalScreen, KeysScreen, RenewalScreen, SettlementScreen, VacatingScreen } from '@/src/flows/lifecycle';
 import { CompletedChatScreen, ConversationScreen, CrosScreen, NewMessageScreen, NotificationsScreen } from '@/src/flows/messages';
 import { InvoicesScreen, LedgerScreen, ReceiptsScreen, RentDetailsScreen } from '@/src/flows/money';
@@ -45,6 +45,7 @@ const screens: Record<string, ComponentType> = {
   'completed-chat': CompletedChatScreen,
   notifications: NotificationsScreen,
   properties: PropertiesScreen,
+  'previous-property': PreviousPropertyScreen,
   tenancy: TenancyScreen,
   agreement: AgreementScreen,
   lease: LeaseScreen,

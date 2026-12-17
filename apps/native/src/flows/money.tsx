@@ -111,9 +111,9 @@ export function InvoicesScreen() {
   return (
     <Screen>
       <BackButton />
-      <FlowTitle title="Tenant invoices" badge={invoices.length ? `${invoices.length} on file` : undefined} tone="amber" />
+      <FlowTitle title="Invoices" />
       <PropertyChip />
-      {invoices.length === 0 ? <Notice>No invoices are on this tenancy.</Notice> : null}
+      {invoices.length === 0 ? <Notice>No invoices yet. Invoices shared by your property manager will appear here.</Notice> : null}
       {error ? <Text style={styles.error}>{error}</Text> : null}
       {invoices.length > 0 ? (
         <Card>
@@ -142,9 +142,9 @@ export function ReceiptsScreen() {
   return (
     <Screen>
       <BackButton />
-      <FlowTitle title="Rent receipts" />
+      <FlowTitle title="Rent history" />
       <PropertyChip />
-      {receipts.length === 0 ? <Notice>No rent lines are on this tenancy yet.</Notice> : null}
+      {receipts.length === 0 ? <Notice>No receipts yet</Notice> : null}
       {receipts.map((item) => (
         <Card key={item.id}>
           <View style={styles.between}>
@@ -159,6 +159,7 @@ export function ReceiptsScreen() {
           </View>
         </Card>
       ))}
+      <Text style={styles.muted}>Only rent recorded in the trust ledger appears here.</Text>
     </Screen>
   );
 }

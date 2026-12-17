@@ -77,15 +77,20 @@ export async function requestPasswordReset(email: string): Promise<void> {
   );
 }
 
-export async function resetPasswordStatus(token: string): Promise<'ok' | 'used' | 'invalid'> {
+export async function resetPasswordStatus(
+  token: string,
+): Promise<'ok' | 'used' | 'expired' | 'invalid'> {
   try {
     const body = await apiJson<{ state?: string }>(
       '/api/auth/reset-password/status',
       { method: 'POST', body: JSON.stringify({ token }) },
       false,
     );
-    if (body?.state === 'used') return 'used';
-    return 'ok';
+    if (body?.state === 'valid') return 'ok';
+    if (body?.state === 'used' || body?.state === 'expired' || body?.state === 'invalid') {
+      return body.state;
+    }
+    return 'invalid';
   } catch (err) {
     const status = err && typeof err === 'object' && 'status' in err ? Number((err as { status: number }).status) : 0;
     if (status === 410) return 'used';

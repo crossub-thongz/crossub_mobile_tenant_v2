@@ -1,12 +1,11 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { useRouter } from 'expo-router';
 import { type ReactNode } from 'react';
-import { Image, Pressable, StyleSheet, Text, View, type ImageSourcePropType } from 'react-native';
+import { Image, StyleSheet, Text, View, type ImageSourcePropType } from 'react-native';
 
+import { addressLines } from '@/src/api/address-lines';
 import { useDemo } from '@/src/demo/store';
 import { colors } from '@/src/theme';
-
-const propertyIcon = require('../../assets/slice/property.png');
+import { PropertySwitchBar } from '@/src/ui/property-switch-bar';
 
 export function FlowTitle({
   title,
@@ -31,31 +30,13 @@ export function FlowTitle({
   );
 }
 
-export function PropertyChip({ address, locked = false, switchable = false }: { address?: string; locked?: boolean; switchable?: boolean }) {
-  const router = useRouter();
-  const { property, tenancies } = useDemo();
-  const canSwitch = switchable && !locked && tenancies.filter((item) => item.current).length > 1;
-  const body = (
-    <>
-      <Image source={propertyIcon} style={styles.propertyIcon} />
-      <View style={styles.grow}>
-        <Text style={[styles.kicker, canSwitch && styles.kickerSwitch]}>{canSwitch ? 'Switch property' : 'Current property'}</Text>
-        <Text style={styles.address} numberOfLines={2}>{address || property.title || 'No property selected'}</Text>
-      </View>
-      {canSwitch ? (
-        <View style={styles.change}>
-          <Ionicons name="swap-horizontal" size={14} color="#fff" />
-          <Text style={styles.changeText}>Change</Text>
-        </View>
-      ) : null}
-    </>
-  );
-  if (!canSwitch) return <View style={styles.property}>{body}</View>;
-  return (
-    <Pressable accessibilityRole="button" accessibilityLabel="Change property" onPress={() => router.push('/flow/properties')} style={[styles.property, styles.propertySwitch]}>
-      {body}
-    </Pressable>
-  );
+export function PropertyChip({ address, locked = false }: { address?: string; locked?: boolean; switchable?: boolean }) {
+  const { property } = useDemo();
+  if (locked || address) {
+    const lines = addressLines(address || property.title, address ? '' : property.place);
+    return <PropertySwitchBar locked street={lines.street || 'No property selected'} locality={lines.locality} />;
+  }
+  return <PropertySwitchBar />;
 }
 
 export function SoftNote({

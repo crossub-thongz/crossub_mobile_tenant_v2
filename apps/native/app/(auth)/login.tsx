@@ -63,7 +63,13 @@ export default function LoginScreen() {
       await login(emailRef.current, passwordRef.current);
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Sign in failed.';
-      if (isPasswordError(err)) setPasswordError(message === 'Enter your password.' ? message : 'Invalid password');
+      if (isPasswordError(err)) {
+        setPasswordError(
+          message === 'Enter your password.'
+            ? message
+            : 'That email and password did not match. If you have not set a password yet, use Forgot password to get a new invitation link.',
+        );
+      }
       else setError(message);
     } finally {
       submitLock.current = false;

@@ -88,6 +88,9 @@ export type LiveTenancy = {
   rentPaidToIso: string | null;
   paymentCycle: string | null;
   paymentReference: string;
+  rentAccountName: string;
+  rentAccountBsb: string;
+  rentAccountNumber: string;
   contractType: string;
   vacateDate: string;
 };
@@ -168,6 +171,9 @@ export type LoadedAccount = {
   rentPaidToIso: string | null;
   paymentCycle: string | null;
   paymentReference: string;
+  rentAccountName: string;
+  rentAccountBsb: string;
+  rentAccountNumber: string;
   maintenance: LiveMaintenance[];
   threads: Thread[];
   notices: { id: string; title: string; body: string; href: string; read: boolean; type: string; createdAt: string }[];
@@ -394,6 +400,9 @@ function mapTenancy(tenancy: TenancyDto): LiveTenancy {
     rentPaidToIso: tenancy.rentPaidTo,
     paymentCycle: tenancy.paymentCycle,
     paymentReference: tenancy.paymentReference || '',
+    rentAccountName: tenancy.rentAccountName?.trim() || '',
+    rentAccountBsb: tenancy.rentAccountBsb?.trim() || '',
+    rentAccountNumber: tenancy.rentAccountNumber?.trim() || '',
     contractType: tenancy.contractType || tenancy.leaseTerm || 'Tenancy',
     vacateDate: dateLabel(tenancy.vacateDate),
   };
@@ -603,6 +612,9 @@ export function scopeAccount(input: {
     rentPaidToIso: selected?.rentPaidToIso ?? null,
     paymentCycle: selected?.paymentCycle ?? null,
     paymentReference: selected?.paymentReference ?? '',
+    rentAccountName: selected?.rentAccountName ?? '',
+    rentAccountBsb: selected?.rentAccountBsb ?? '',
+    rentAccountNumber: selected?.rentAccountNumber ?? '',
     maintenance: input.maintenance.filter(matchesRepair),
     maintenanceAll: input.maintenance,
     inspections,
@@ -706,6 +718,9 @@ export async function loadAccount(): Promise<LoadedAccount> {
     rentPaidToIso: tenancy?.rentPaidTo ?? null,
     paymentCycle: tenancy?.paymentCycle ?? null,
     paymentReference: tenancy?.paymentReference || '',
+    rentAccountName: (tenancy as TenancyDto | null)?.rentAccountName?.trim() || '',
+    rentAccountBsb: (tenancy as TenancyDto | null)?.rentAccountBsb?.trim() || '',
+    rentAccountNumber: (tenancy as TenancyDto | null)?.rentAccountNumber?.trim() || '',
     maintenance: maintenance.value.map(mapMaintenance),
     threads: messages.value.map((item) => ({
       id: item.id,

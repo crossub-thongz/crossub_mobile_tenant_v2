@@ -1,8 +1,9 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Alert, Image, Linking, Pressable, Share, StyleSheet, Switch, Text, View, type ImageSourcePropType } from 'react-native';
 
+import { addressLines } from '@/src/api/address-lines';
 import { downloadAuthedPdf, isApiFile } from '@/src/api/files';
 import { sameProperty, type LiveDocument, type LiveInspection } from '@/src/api/load-account';
 import { changePassword } from '@/src/api/auth';
@@ -20,34 +21,69 @@ import { BackButton, Button, Card, Field, Input, Notice, Screen } from '@/src/ui
 
 export function PropertiesScreen() {
   const router = useRouter();
-  const { tenancies, current, selectedTenancyId, selectTenancy } = useDemo();
+  const { tenancies, selectedTenancyId, selectTenancy } = useDemo();
+  const [historyOpen, setHistoryOpen] = useState(false);
   const active = tenancies.filter((item) => item.current);
   const previous = tenancies.filter((item) => !item.current);
-  const showing =
-    tenancies.find((item) => item.id === selectedTenancyId)?.id ??
-    tenancies.find((item) => item.status === 'ACTIVE')?.id ??
-    tenancies.find((item) => item.current)?.id ??
-    tenancies[0]?.id;
+  const showing = active.find((item) => item.id === selectedTenancyId)?.id;
   function choose(id: string) {
     selectTenancy(id);
-    if (router.canGoBack()) router.back();
+    router.dismissTo('/(app)/(tabs)');
   }
   return (
     <Screen>
       <BackButton />
       <FlowTitle title="My properties" />
       {tenancies.length === 0 ? <Notice>No properties are on this account.</Notice> : null}
-      {active.length > 0 ? <Text style={styles.kicker}>Current</Text> : null}
+      {active.length > 0 ? <Text style={styles.kicker}>Current properties</Text> : null}
       {active.map((item) => (
         <PropertyCard key={item.id} item={item} selected={showing === item.id} onPress={() => choose(item.id)} />
       ))}
-      {previous.length > 0 ? <Text style={styles.kicker}>Previous</Text> : null}
-      {previous.map((item) => (
-        <PropertyCard key={item.id} item={item} selected={showing === item.id} previous onPress={() => choose(item.id)} />
-      ))}
-      {!current && tenancies.length > 0 ? <Notice>This tenancy has ended.</Notice> : null}
+      {previous.length > 0 ? (
+        <Pressable accessibilityRole="button" onPress={() => setHistoryOpen((open) => !open)}>
+          <Text style={styles.kicker}>Previous properties ({previous.length})</Text>
+        </Pressable>
+      ) : null}
+      {historyOpen
+        ? previous.map((item) => (
+            <PropertyCard
+              key={item.id}
+              item={item}
+              previous
+              onPress={() => router.push(`/flow/previous-property?tenancy=${encodeURIComponent(item.id)}`)}
+            />
+          ))
+        : null}
+      {active.length === 0 && tenancies.length > 0 ? <Notice>No current tenancy is on this account. Previous tenancies are read only.</Notice> : null}
       <Text style={styles.center}>Missing a tenancy?</Text>
       <Button label="Contact property manager" tone="outline" onPress={() => router.push(messagePath('Missing a tenancy'))} />
+    </Screen>
+  );
+}
+
+export function PreviousPropertyScreen() {
+  const { tenancy } = useLocalSearchParams<{ tenancy?: string }>();
+  const id = Array.isArray(tenancy) ? tenancy[0] : tenancy;
+  const { tenancies } = useDemo();
+  const item = tenancies.find((row) => row.id === id && !row.current);
+  const lines = item ? addressLines(item.address, item.place) : null;
+  const period = item ? [item.start, item.end].filter(Boolean).join(' – ') : '';
+  return (
+    <Screen>
+      <BackButton />
+      <FlowTitle title="Previous property" />
+      {!item || !lines ? <Notice>This previous tenancy is not on the account.</Notice> : null}
+      {item && lines ? (
+        <Card>
+          <Text style={styles.chip}>Tenant</Text>
+          <Text style={styles.propertyAddress}>{lines.street}</Text>
+          {lines.locality ? <Text style={styles.muted}>{lines.locality}</Text> : null}
+          <View style={styles.rule} />
+          <Fact label="Status" value="Ended" />
+          {period ? <Fact label="Period" value={period} /> : null}
+        </Card>
+      ) : null}
+      <Notice>Read only. Opening this record does not change the tenancy in use.</Notice>
     </Screen>
   );
 }
@@ -756,7 +792,7 @@ function PropertyCard({
   onPress,
 }: {
   item: { address: string; place: string; start: string; end: string };
-  selected: boolean;
+  selected?: boolean;
   previous?: boolean;
   onPress: () => void;
 }) {
