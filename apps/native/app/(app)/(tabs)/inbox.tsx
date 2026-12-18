@@ -1,12 +1,13 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { messageWhen, type InboxFilter, type Thread } from '@/src/demo/model';
 import { messagePath } from '@/src/flows/messages';
 import { useDemo } from '@/src/demo/store';
 import { colors } from '@/src/theme';
+import { PropertyChip } from '@/src/ui/flow-frame';
 import { Card, Screen, Section, TabHeader, Tag } from '@/src/ui/ui';
 
 const FILTERS: { id: InboxFilter; label: string }[] = [
@@ -23,14 +24,16 @@ export default function InboxScreen() {
   const router = useRouter();
   const demo = useDemo();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [query, setQuery] = useState('');
   const [picked, setPicked] = useState<Thread['category'][] | null>(null);
   const categories = CATEGORY_ORDER.filter((name) => demo.threads.some((thread) => thread.category === name));
   const chosen = (picked ?? categories).filter((name) => categories.includes(name));
   const narrowed = chosen.length !== categories.length;
   const threads = demo.threads.filter((thread) => {
     if (!chosen.includes(thread.category)) return false;
-    if (demo.inboxFilter === 'Unread') return Boolean(thread.unread);
-    return true;
+    if (demo.inboxFilter === 'Unread' && !thread.unread) return false;
+    const needle = query.trim().toLowerCase();
+    return !needle || `${thread.subject} ${thread.preview}`.toLowerCase().includes(needle);
   });
 
   function toggleCategory(name: Thread['category']) {
@@ -43,6 +46,17 @@ export default function InboxScreen() {
   return (
     <Screen tab>
       <TabHeader kicker="" title="Inbox" />
+      <PropertyChip switchable />
+      <View style={styles.search}>
+        <Ionicons name="search" size={16} color="#56766f" />
+        <TextInput
+          value={query}
+          onChangeText={setQuery}
+          placeholder="Search conversations"
+          placeholderTextColor="#56766f"
+          style={styles.searchInput}
+        />
+      </View>
       <Section
         title="Conversations"
         action={
@@ -129,18 +143,20 @@ const styles = StyleSheet.create({
   tagRow: { flexDirection: 'row', alignItems: 'center' },
   whenCol: { alignItems: 'flex-end', gap: 6 },
   when: { flexShrink: 0, color: colors.muted, fontSize: 12, lineHeight: 18 },
-  unread: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.danger },
+  unread: { width: 7, height: 7, borderRadius: 4, backgroundColor: '#00ad81' },
   muted: { color: colors.muted, fontSize: 12, lineHeight: 18 },
   link: { color: colors.green, fontWeight: '700' },
-  pills: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  pillGroup: { flex: 1, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 },
-  pillSlot: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  divider: { width: 1, height: 18, backgroundColor: colors.line },
-  pill: { borderWidth: 1, borderColor: colors.line, backgroundColor: colors.card, borderRadius: 30, paddingHorizontal: 12, paddingVertical: 8 },
+  search: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#fff', borderWidth: 1, borderColor: '#deebe6', borderRadius: 14, paddingHorizontal: 12 },
+  searchInput: { flex: 1, height: 44, color: colors.ink, fontSize: 14 },
+  pills: { flexDirection: 'row', alignItems: 'center', gap: 5 },
+  pillGroup: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 5 },
+  pillSlot: { flex: 1, flexDirection: 'row', alignItems: 'center' },
+  divider: { width: 0, height: 0 },
+  pill: { flex: 1, height: 38, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: colors.line, backgroundColor: colors.card, borderRadius: 19 },
   filterBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
+    width: 38,
+    height: 38,
+    borderRadius: 19,
     borderWidth: 1,
     borderColor: colors.line,
     backgroundColor: colors.card,

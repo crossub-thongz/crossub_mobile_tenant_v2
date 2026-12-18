@@ -7,7 +7,6 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { useDemo } from '@/src/demo/store';
 import { colors } from '@/src/theme';
-import { AppMenuButton } from '@/src/ui/app-menu';
 import { sliceSource, type SliceName } from '@/src/ui/slice';
 
 const BackBarContext = createContext<((fallback: Href | null) => void) | null>(null);
@@ -152,7 +151,6 @@ function HeaderTools({ showSwitch = false, onSwitch }: { showSwitch?: boolean; o
         <Ionicons name="notifications-outline" size={18} color={colors.ink} />
         {unreadNotices ? <View style={styles.badge} /> : null}
       </Pressable>
-      <AppMenuButton />
     </View>
   );
 }
@@ -464,7 +462,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  badge: { position: 'absolute', top: 6, right: 6, width: 8, height: 8, borderRadius: 4, backgroundColor: colors.danger },
+  badge: { position: 'absolute', top: 6, right: 6, width: 7, height: 7, borderRadius: 4, backgroundColor: '#00ad81' },
   back: {
     width: 44,
     height: 44,

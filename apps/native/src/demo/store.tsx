@@ -179,7 +179,7 @@ const initialState: DemoState = {
   scenarioId: 'crossub',
   accountingKnown: false,
   propertyId: 'berry',
-  activityFilter: 'All',
+  activityFilter: 'Active',
   inboxFilter: 'All',
   inspectionConfirmed: false,
   renewalResponded: false,

@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { useRouter, type Href } from 'expo-router';
+import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { useState } from 'react';
-import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { inspectionPath, type LiveMaintenance } from '@/src/api/load-account';
 import { formatDisplayDate } from '@/src/api/dates';
@@ -10,11 +10,12 @@ import type { ActivityFilter } from '@/src/demo/model';
 import { useDemo } from '@/src/demo/store';
 import { colors } from '@/src/theme';
 import { PropertyChip } from '@/src/ui/flow-frame';
-import { Card, Screen, TabHeader, Tag } from '@/src/ui/ui';
+import { Screen, TabHeader } from '@/src/ui/ui';
 
 const FILTERS: { id: ActivityFilter; label: string }[] = [
   { id: 'All', label: 'All' },
-  { id: 'Open', label: 'Open' },
+  { id: 'Active', label: 'Active' },
+  { id: 'Upcoming', label: 'Upcoming' },
   { id: 'Completed', label: 'Completed' },
 ];
 const CLOSED_INSPECTION = new Set(['COMPLETED', 'PUBLISHED', 'CANCELLED']);
@@ -29,26 +30,36 @@ type ActivityCase = {
   status: CaseStatus;
   icon: keyof typeof Ionicons.glyphMap;
   href: Href;
+  upcoming?: boolean;
 };
 
 const CATEGORY_ORDER = ['Maintenance', 'Inspections', 'Lease renewal', 'Rent review', 'Key collection', 'General enquiries'];
 
-function tone(status: CaseStatus): 'red' | 'amber' | 'green' {
-  if (status === 'Action required') return 'red';
-  if (status === 'In progress') return 'amber';
-  return 'green';
+type TagLabel = 'Action required' | 'In progress' | 'Scheduled' | 'Completed';
+
+function tagLabel(item: ActivityCase): TagLabel {
+  if (item.status === 'Completed') return 'Completed';
+  if (item.upcoming) return 'Scheduled';
+  return item.status;
 }
 
-function bucket(status: CaseStatus): Exclude<ActivityFilter, 'All'> {
-  return status === 'Completed' ? 'Completed' : 'Open';
+const TAG_COLOR: Record<TagLabel, { backgroundColor: string; color: string }> = {
+  'Action required': { backgroundColor: '#fff3d9', color: '#936412' },
+  'In progress': { backgroundColor: '#e8f3ff', color: '#235e94' },
+  Scheduled: { backgroundColor: '#eeeaff', color: '#5b519e' },
+  Completed: { backgroundColor: '#e7f6ee', color: '#077758' },
+};
+
+function bucket(item: ActivityCase): Exclude<ActivityFilter, 'All'> {
+  if (item.status === 'Completed') return 'Completed';
+  if (item.upcoming) return 'Upcoming';
+  return 'Active';
 }
 
 function selectedFilter(value: string): ActivityFilter {
-  if (value === 'Open' || value === 'Upcoming' || value === 'Completed' || value === 'All') {
-    return value === 'Upcoming' ? 'Open' : value;
-  }
-  if (value === 'Action required' || value === 'In progress') return 'Open';
-  return 'All';
+  if (value === 'Active' || value === 'Upcoming' || value === 'Completed' || value === 'All') return value;
+  if (value === 'Open' || value === 'Action required' || value === 'In progress') return 'Active';
+  return 'Active';
 }
 
 function statusLabel(status: string): string {
@@ -85,9 +96,11 @@ function inspectionStatus(item: { status: string; actionRequired?: boolean }, ne
 export default function ActivityScreen() {
   const router = useRouter();
   const demo = useDemo();
+  const params = useLocalSearchParams<{ category?: string }>();
   const filter = selectedFilter(demo.activityFilter);
   const [menuOpen, setMenuOpen] = useState(false);
-  const [picked, setPicked] = useState<string[] | null>(null);
+  const [query, setQuery] = useState('');
+  const [picked, setPicked] = useState<string[] | null>(params.category ? [String(params.category)] : null);
   const cases: ActivityCase[] = [];
 
   for (const item of demo.maintenance) {
@@ -114,6 +127,7 @@ export default function ActivityScreen() {
       status: inspectionStatus(item, needsAttendance),
       icon: 'clipboard-outline',
       href: inspectionPath(item.type, item.id, selfId) as Href,
+      upcoming: !needsAttendance && !item.actionRequired && /schedul/i.test(item.status),
     });
   }
   if (demo.routineAction && !inspections.some((item) => item.id === demo.routineAction?.id)) {
@@ -215,7 +229,11 @@ export default function ActivityScreen() {
   const filtered = chosen.length === categories.length;
   const visible = cases
     .filter((item) => chosen.includes(item.category))
-    .filter((item) => filter === 'All' || bucket(item.status) === filter)
+    .filter((item) => filter === 'All' || bucket(item) === filter)
+    .filter((item) => {
+      const needle = query.trim().toLowerCase();
+      return !needle || `${item.title} ${item.subtitle} ${item.category}`.toLowerCase().includes(needle);
+    })
     .sort((left, right) => toneRank(left.status) - toneRank(right.status));
 
   function toggleCategory(name: string) {
@@ -227,6 +245,16 @@ export default function ActivityScreen() {
     <Screen tab>
       <TabHeader kicker="" title="Activity" />
       <PropertyChip switchable />
+      <View style={styles.search}>
+        <Ionicons name="search" size={16} color="#56766f" />
+        <TextInput
+          value={query}
+          onChangeText={setQuery}
+          placeholder="Search activity"
+          placeholderTextColor="#56766f"
+          style={styles.searchInput}
+        />
+      </View>
       <View style={styles.pills}>
         <View style={styles.pillGroup}>
           {FILTERS.map((item, index) => (
@@ -247,24 +275,30 @@ export default function ActivityScreen() {
         </Pressable>
       </View>
       {visible.length === 0 ? (
-        <Text style={styles.empty}>{chosen.length === 0 ? 'Choose a category in the filter.' : filter === 'Open' ? 'Nothing open for this tenancy.' : `Nothing in ${filter.toLowerCase()} for this tenancy.`}</Text>
-      ) : null}
-      {visible.map((item) => (
-        <Card key={item.key} onPress={() => router.push(item.href)}>
-          <View style={styles.row}>
-            <View style={styles.icon}>
-              <Ionicons name={item.icon} size={18} color={colors.greenDark} />
-            </View>
-            <View style={styles.grow}>
-              <Text numberOfLines={2} style={styles.title}>{item.title}</Text>
-              <Text numberOfLines={2} style={styles.muted}>{item.subtitle}</Text>
-            </View>
-            <View style={styles.meta}>
-              <Tag label={item.status} tone={tone(item.status)} />
-            </View>
-          </View>
-        </Card>
-      ))}
+        <Text style={styles.empty}>{chosen.length === 0 ? 'Choose a category in the filter.' : `Nothing in ${filter.toLowerCase()} for this tenancy.`}</Text>
+      ) : (
+        <View style={styles.group}>
+          {visible.map((item, index) => {
+            const label = tagLabel(item);
+            const tag = TAG_COLOR[label];
+            return (
+              <Pressable key={item.key} accessibilityRole="button" onPress={() => router.push(item.href)} style={[styles.row, index > 0 && styles.rule]}>
+                <View style={styles.icon}>
+                  <Ionicons name={item.icon} size={18} color="#077758" />
+                </View>
+                <View style={styles.grow}>
+                  <Text numberOfLines={2} style={styles.title}>{item.title}</Text>
+                  <Text numberOfLines={2} style={styles.muted}>{item.subtitle}</Text>
+                  <View style={[styles.tag, { backgroundColor: tag.backgroundColor }]}>
+                    <Text style={[styles.tagText, { color: tag.color }]}>{label}</Text>
+                  </View>
+                </View>
+                <Ionicons name="chevron-forward" size={16} color="#849b99" />
+              </Pressable>
+            );
+          })}
+        </View>
+      )}
       <Modal visible={menuOpen} transparent animationType="fade" onRequestClose={() => setMenuOpen(false)}>
         <View style={styles.backdrop}>
           <Pressable accessibilityLabel="Close filter" style={StyleSheet.absoluteFill} onPress={() => setMenuOpen(false)} />
@@ -294,37 +328,42 @@ function toneRank(status: CaseStatus): number {
 }
 
 const styles = StyleSheet.create({
-  pills: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  pillGroup: { flex: 1, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 },
-  pillSlot: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  divider: { width: 1, height: 18, backgroundColor: colors.line },
-  pill: { borderWidth: 1, borderColor: colors.line, backgroundColor: colors.card, borderRadius: 30, paddingHorizontal: 12, paddingVertical: 8 },
+  pills: { flexDirection: 'row', alignItems: 'center', gap: 5 },
+  pillGroup: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 5 },
+  pillSlot: { flex: 1, flexDirection: 'row', alignItems: 'center' },
+  divider: { width: 0, height: 0 },
+  pill: { flex: 1, height: 38, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: colors.line, backgroundColor: colors.card, borderRadius: 19 },
   pillOn: { backgroundColor: colors.green, borderColor: colors.green },
   pillText: { color: '#78857b', fontSize: 12, fontWeight: '600' },
   pillTextOn: { color: '#fff' },
   filterBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
+    width: 38,
+    height: 38,
+    borderRadius: 19,
     borderWidth: 1,
     borderColor: colors.line,
     backgroundColor: colors.card,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  group: { backgroundColor: '#fff', borderWidth: 1, borderColor: '#dfebe7', borderRadius: 20, paddingHorizontal: 17 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 11, paddingVertical: 14 },
+  rule: { borderTopWidth: 1, borderTopColor: '#e6eeeb' },
   icon: {
     width: 36,
     height: 36,
-    borderRadius: 18,
+    borderRadius: 12,
     backgroundColor: '#e7f6ef',
     alignItems: 'center',
     justifyContent: 'center',
   },
   grow: { flex: 1, minWidth: 0 },
   title: { color: colors.ink, fontSize: 15, fontWeight: '700' },
-  muted: { color: colors.muted, fontSize: 12, marginTop: 2 },
-  meta: { alignItems: 'flex-end', gap: 6, flexShrink: 0 },
+  muted: { color: '#607673', fontSize: 13, marginTop: 3 },
+  tag: { alignSelf: 'flex-start', marginTop: 6, borderRadius: 10, paddingHorizontal: 8, height: 22, justifyContent: 'center' },
+  tagText: { fontSize: 11, fontWeight: '600', lineHeight: 22 },
+  search: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#fff', borderWidth: 1, borderColor: '#deebe6', borderRadius: 14, paddingHorizontal: 12 },
+  searchInput: { flex: 1, height: 44, color: colors.ink, fontSize: 14 },
   empty: { color: '#8b9b90', textAlign: 'center', padding: 24 },
   backdrop: { flex: 1, backgroundColor: 'rgba(6, 64, 99, 0.35)', justifyContent: 'flex-start', paddingTop: 120, paddingHorizontal: 20 },
   sheet: { backgroundColor: '#fff', borderRadius: 18, padding: 16, gap: 4 },
