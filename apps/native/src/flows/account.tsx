@@ -423,9 +423,11 @@ export function PersonalScreen() {
 }
 
 export function NotificationSettingsScreen() {
-  const { notify } = useDemo();
+  const { notify, accountingKnown, scenario, current } = useDemo();
+  const showsLedger = accountingKnown && scenario.ledger && current;
   const [prefs, setPrefs] = useState<Record<NoticeTypeId, boolean> | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const rows = (Object.keys(NOTICE_TYPE_LABEL) as NoticeTypeId[]).filter((id) => showsLedger || (id !== 'RENT_DUE' && id !== 'RENT_RECEIVED'));
 
   useEffect(() => {
     let cancelled = false;
@@ -452,11 +454,11 @@ export function NotificationSettingsScreen() {
     <Screen>
       <BackButton />
       <FlowTitle title="Notifications preferences" />
-      <Text style={styles.muted}>Choose how you receive routine tenancy updates.</Text>
+      <Text style={styles.muted}>These choices stay on this device. Property ledger alerts appear only for a Trust tenancy.</Text>
       {error ? <Text style={styles.error}>{error}</Text> : null}
-      <Text style={styles.kicker}>Activity alerts</Text>
+      <Text style={styles.kicker}>Device settings</Text>
       <Card>
-        {(Object.keys(NOTICE_TYPE_LABEL) as NoticeTypeId[]).map((id) => (
+        {rows.map((id) => (
           <View key={id} style={styles.switchRow}>
             <Image source={noticeIcon(id)} style={styles.icon} />
             <View style={styles.flex}>

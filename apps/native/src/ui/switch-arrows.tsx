@@ -1,6 +1,6 @@
 import { View } from 'react-native';
 
-/** Top arrow points right. Bottom arrow points left. */
+/** Top line points right with only the upper diagonal. Bottom line points left with only the lower diagonal. */
 export function SwitchArrows({ size = 20, color }: { size?: number; color: string }) {
   const unit = size / 24;
   const stroke = Math.max(1.6, 1.8 * unit);
@@ -35,9 +35,7 @@ export function SwitchArrows({ size = 20, color }: { size?: number; color: strin
     <View style={{ width: size, height: size }}>
       {shaft(7)}
       {arm(14.4, 3.1, '42deg')}
-      {arm(14.4, 8.4, '-42deg')}
       {shaft(17)}
-      {arm(3.2, 13.1, '-42deg')}
       {arm(3.2, 18.4, '42deg')}
     </View>
   );

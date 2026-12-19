@@ -64,7 +64,7 @@ function TenantTabBar({
                   {name === 'inbox' && unread > 0 ? <View style={styles.dot} /> : null}
                 </View>
               )}
-              <Text style={[styles.label, focused && styles.labelOn, isHome && styles.homeLabel]}>{LABEL[name]}</Text>
+              <Text style={[styles.label, focused && styles.labelOn]}>{LABEL[name]}</Text>
             </Pressable>
           );
         })}
@@ -279,6 +279,5 @@ const styles = StyleSheet.create({
   },
   label: { color: '#9aa8a1', fontSize: 11, fontWeight: '600' },
   labelOn: { color: colors.green },
-  homeLabel: { color: colors.green, fontWeight: '700' },
   dot: { position: 'absolute', top: -2, right: -4, width: 8, height: 8, borderRadius: 4, backgroundColor: colors.danger },
 });

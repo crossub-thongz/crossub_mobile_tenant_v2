@@ -168,14 +168,8 @@ export function PropertySwitchBar({
         <Ionicons name="home-outline" size={18} color="#116750" />
       </View>
       <View style={styles.where}>
-        <Text style={styles.street} numberOfLines={1}>
-          {lines.street}
-        </Text>
-        {lines.locality ? (
-          <Text style={styles.locality} numberOfLines={1}>
-            {lines.locality}
-          </Text>
-        ) : null}
+        <Text style={styles.street}>{lines.street}</Text>
+        {lines.locality ? <Text style={styles.locality}>{lines.locality}</Text> : null}
       </View>
       <Text style={styles.tag}>Tenant</Text>
       <SwitchArrows size={20} color="#008566" />

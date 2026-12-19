@@ -118,7 +118,7 @@ function TrustPayments({
 }) {
   const router = useRouter();
   const [page, setPage] = useState<'home' | 'proof' | 'history' | 'detail'>('home');
-  const [bankOpen, setBankOpen] = useState(false);
+  const [bankOpen, setBankOpen] = useState(true);
   const [breakdown, setBreakdown] = useState(false);
   const [records, setRecords] = useState<ProofRecord[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -366,7 +366,10 @@ function TrustPayments({
 
           <Section title="Payment methods" />
           {bankRows.length === 0 ? (
-            <Text style={styles.muted}>No payment method is on file for this tenancy. Contact the property manager.</Text>
+            <Pressable accessibilityRole="button" onPress={() => router.push(messagePath('Rent payment'))}>
+              <Text style={styles.muted}>No payment method is on file for this tenancy.</Text>
+              <Text style={styles.centerLinkText}>Contact property manager</Text>
+            </Pressable>
           ) : (
             <Card>
               <Pressable accessibilityRole="button" onPress={() => setBankOpen((open) => !open)} style={styles.methodHeader}>
@@ -392,7 +395,9 @@ function TrustPayments({
             <RowItem icon="document-text-outline" title="Invoices" onPress={() => router.push('/flow/invoices')} />
             <RowItem icon="card-outline" title="Payment submissions" onPress={() => setPage('history')} />
           </Card>
-          <Button label="Contact property manager" onPress={() => router.push(messagePath('Rent payment'))} />
+          <Pressable accessibilityRole="button" onPress={() => router.push(messagePath('Rent payment'))} style={styles.centerLink}>
+            <Text style={styles.centerLinkText}>Contact property manager</Text>
+          </Pressable>
         </>
       ) : null}
     </Screen>
@@ -634,7 +639,10 @@ function NonTrustPayments({
 
           <Section title="Payment methods" />
           {bankRows.length === 0 ? (
-            <Text style={styles.muted}>No payment method is on file for this tenancy. Contact the property manager.</Text>
+            <Pressable accessibilityRole="button" onPress={() => router.push(messagePath('Rent payment'))}>
+              <Text style={styles.muted}>No payment method is on file for this tenancy.</Text>
+              <Text style={styles.centerLinkText}>Contact property manager</Text>
+            </Pressable>
           ) : (
             <Card>
               <Pressable accessibilityRole="button" onPress={() => setBankOpen((open) => !open)} style={styles.methodHeader}>
@@ -660,7 +668,9 @@ function NonTrustPayments({
             <RowItem icon="document-text-outline" title="Invoices" onPress={() => router.push('/flow/invoices')} />
             <RowItem icon="time-outline" title="Payment submissions" onPress={() => setPage('history')} />
           </Card>
-          <Button label="Contact property manager" onPress={() => router.push(messagePath('Rent payment'))} />
+          <Pressable accessibilityRole="button" onPress={() => router.push(messagePath('Rent payment'))} style={styles.centerLink}>
+            <Text style={styles.centerLinkText}>Contact property manager</Text>
+          </Pressable>
         </>
       ) : null}
     </Screen>
