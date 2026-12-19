@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useRouter, type Href } from 'expo-router';
 import { createContext, forwardRef, useContext, useLayoutEffect, useMemo, useRef, useState, type ComponentRef, type ReactNode, type RefObject } from 'react';
-import { Image, KeyboardAvoidingView, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View, type StyleProp, type TextInputProps, type ViewStyle } from 'react-native';
+import { Animated, Easing, Image, KeyboardAvoidingView, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View, type StyleProp, type TextInputProps, type ViewStyle } from 'react-native';
 import { ScrollView as GestureScrollView, type GestureType } from 'react-native-gesture-handler';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -190,24 +190,50 @@ export function TabHeader({ kicker, title }: { kicker: string; title: string }) 
   return <TabHeaderView kicker={kicker} title={title} />;
 }
 
-export function BackButton({ fallback = '/', pinned = false }: { fallback?: Href; pinned?: boolean }) {
+export function BackButton({
+  fallback = '/',
+  pinned = false,
+  inline = false,
+  onPress,
+}: {
+  fallback?: Href;
+  pinned?: boolean;
+  inline?: boolean;
+  onPress?: () => void;
+}) {
   const router = useRouter();
   const claim = useContext(BackBarContext);
+  const scale = useRef(new Animated.Value(1)).current;
+  const [hovered, setHovered] = useState(false);
   useLayoutEffect(() => {
-    if (!claim || pinned) return;
+    if (!claim || pinned || inline) return;
     claim(fallback);
     return () => claim(null);
-  }, [claim, pinned, fallback]);
-  if (claim && !pinned) return null;
+  }, [claim, pinned, inline, fallback]);
+  if (claim && !pinned && !inline) return null;
+  const animate = (to: number) => {
+    Animated.timing(scale, {
+      toValue: to,
+      duration: 150,
+      easing: Easing.out(Easing.ease),
+      useNativeDriver: true,
+    }).start();
+  };
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel="Back"
-      onPress={() => (router.canGoBack() ? router.back() : router.replace(fallback))}
-      style={styles.back}
-    >
-      <Ionicons name="chevron-back" size={22} color="#111111" />
-    </Pressable>
+    <Animated.View style={{ transform: [{ scale }] }}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Back"
+        onPress={() => (onPress ? onPress() : router.canGoBack() ? router.back() : router.replace(fallback))}
+        onPressIn={() => animate(0.95)}
+        onPressOut={() => animate(1)}
+        onHoverIn={() => setHovered(true)}
+        onHoverOut={() => setHovered(false)}
+        style={({ pressed }) => [styles.back, (pressed || hovered) && styles.backHot]}
+      >
+        <Ionicons name="arrow-back" size={20} color="#115B5C" />
+      </Pressable>
+    </Animated.View>
   );
 }
 
@@ -464,15 +490,16 @@ const styles = StyleSheet.create({
   },
   badge: { position: 'absolute', top: 6, right: 6, width: 7, height: 7, borderRadius: 4, backgroundColor: '#00ad81' },
   back: {
-    width: 44,
-    height: 44,
-    borderRadius: 14,
-    backgroundColor: colors.card,
+    width: 36,
+    height: 36,
+    borderRadius: 10,
+    backgroundColor: '#ffffff',
     borderWidth: 1,
-    borderColor: colors.line,
+    borderColor: '#D6E6E1',
     alignItems: 'center',
     justifyContent: 'center',
   },
+  backHot: { backgroundColor: '#edf7f3' },
   card: {
     backgroundColor: colors.card,
     borderWidth: 1,

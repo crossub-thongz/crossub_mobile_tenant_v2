@@ -13,7 +13,7 @@ import { money } from '@/src/demo/model';
 import { useDemo } from '@/src/demo/store';
 import { colors } from '@/src/theme';
 import { PropertySwitchBar } from '@/src/ui/property-switch-bar';
-import { Button, Card, RowItem, Screen, Section, TabHeader } from '@/src/ui/ui';
+import { BackButton, Button, Card, RowItem, Screen, Section, TabHeader } from '@/src/ui/ui';
 
 const PROOF_MAX_BYTES = 4 * 1024 * 1024;
 
@@ -206,10 +206,7 @@ function TrustPayments({
     <Screen tab={page === 'home'}>
       <TabHeader kicker="" title={title} />
       {page !== 'home' ? (
-        <Pressable accessibilityRole="button" onPress={() => setPage(page === 'detail' ? 'history' : 'home')} style={styles.backLink}>
-          <Ionicons name="chevron-back" size={18} color={colors.ink} />
-          <Text style={styles.title}>Payments</Text>
-        </Pressable>
+        <BackButton inline onPress={() => setPage(page === 'detail' ? 'history' : 'home')} />
       ) : null}
       <PropertySwitchBar />
 
@@ -479,10 +476,7 @@ function NonTrustPayments({
     <Screen tab={page === 'home'}>
       {page === 'home' ? <TabHeader kicker="" title="Payments" /> : <TabHeader kicker="" title={title} />}
       {page !== 'home' ? (
-        <Pressable accessibilityRole="button" onPress={() => setPage('home')} style={styles.backLink}>
-          <Ionicons name="chevron-back" size={18} color={colors.ink} />
-          <Text style={styles.title}>Payments</Text>
-        </Pressable>
+        <BackButton inline onPress={() => setPage('home')} />
       ) : null}
       <PropertySwitchBar />
 
@@ -694,7 +688,6 @@ const styles = StyleSheet.create({
   fieldLabel: { color: colors.ink, fontSize: 14, fontWeight: '700', marginTop: 8 },
   input: { borderWidth: 1, borderColor: colors.line, borderRadius: 11, paddingHorizontal: 12, paddingVertical: 10, color: colors.ink, fontSize: 15 },
   notes: { minHeight: 80, textAlignVertical: 'top' },
-  backLink: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   centerLink: { alignItems: 'center', paddingVertical: 8 },
   centerLinkText: { color: colors.green, fontSize: 14, fontWeight: '700' },
   centerNote: { color: colors.muted, fontSize: 12, textAlign: 'center' },
